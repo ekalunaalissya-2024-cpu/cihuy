@@ -9,21 +9,6 @@ export const supabase = createClient(
   }
 );
 
-const GUEST_EXPIRES_KEY = "cihuy_guest_expires_at";
-const GUEST_TTL_MS = 30 * 60 * 1000;
-
-export function startGuestSession30m() {
-  const expiresAt = Date.now() + GUEST_TTL_MS;
-  localStorage.setItem(GUEST_EXPIRES_KEY, String(expiresAt));
-  return expiresAt;
-}
-
-export function isGuestSessionValid() {
-  const raw = localStorage.getItem(GUEST_EXPIRES_KEY);
-  if (!raw) return false;
-  return Date.now() < Number(raw);
-}
-
 export async function saveSafetyInfo({ id = "active-yard-info", title, body, is_active = true }) {
   const { data, error } = await supabase
     .from("safety_info")
