@@ -1,4 +1,4 @@
 export const CIHUY_SUPABASE = {
   url: "https://vjcvyjsgeikvjnehnpeu.supabase.co",
-  anonKey: "GANTI_DENGAN_ANON_KEY_ANDA",
+  anonKey: "sb_publishable_nAvvWZ2QL_E384A1Z2eqyQ_9zTyGyos",
 };
