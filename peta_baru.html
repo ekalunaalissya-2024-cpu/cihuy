@@ -1,0 +1,3898 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PETA PT AJINOMOTO - MOJOKERTO FACTORY - Auto Routing KML (Modern POI & Edit Rute)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    html, body, #app { margin: 0; padding: 0; height: 100%; width: 100%; display: flex; overflow: hidden; background: #f3f4f6; }
+    #sidebar { width: 390px; min-width: 340px; background: #fff; border-right: 1px solid #e5e7eb; display: flex; flex-direction: column; z-index: 10; transition: width 0.22s ease, min-width 0.22s ease, opacity 0.2s ease; }
+    #app.sidebar-collapsed #sidebar { width: 0; min-width: 0; border-right: none; overflow: hidden; opacity: 0; pointer-events: none; }
+    .leaflet-top.leaflet-left { top: 58px; }
+    .top-controls { position: absolute; top: 12px; left: 12px; z-index: 850; display: flex; align-items: center; gap: 8px; }
+    .hamburger-btn {
+      width: 36px; height: 36px; border: 1px solid #e5e7eb; border-radius: 8px;
+      background: #ffffff; color: #6b7280; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+    }
+    .hamburger-btn:hover { background: #f3f4f6; color: #111827; }
+    .header { padding: 14px 16px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13px; }
+    .title { font-weight: 700; font-size: 14px; color: #111827; }
+    .subtitle { font-size: 11px; color: #6b7280; }
+    .badge { font-size: 11px; padding: 4px 8px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-weight: 700; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 8px 14px 0; gap: 5px; }
+    .tab { padding: 8px 4px; border: 1px solid #e5e7eb; background: #f9fafb; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; color: #374151; }
+    .tab.active { background: #dc2626; color: #ffffff; border-color: #b91c1c; }
+    .panel { padding: 14px 16px; overflow-y: auto; flex: 1; }
+    .field { margin-bottom: 11px; }
+    .field-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    label { font-size: 12px; font-weight: 600; color: #374151; }
+    select, input.inp, button.btn { width: 100%; border-radius: 8px; font-size: 12px; }
+    select, input.inp { padding: 8px 10px; border: 1px solid #d1d5db; background: #fff; color: #111827; }
+    .btn { padding: 9px 12px; border: none; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    .btn-primary { background: #dc2626; color: #ffffff; }
+    .btn-primary:hover { background: #b91c1c; }
+    .btn-secondary { background: #fff; color: #111827; border: 1px solid #d1d5db; }
+    .btn-warning { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .btn-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .btn-active { outline: 2px solid #dc2626; background: #fef2f2; color: #991b1b; }
+    .link-btn { background: none; border: none; color: #dc2626; font-size: 11px; font-weight: 600; cursor: pointer; padding: 0; }
+    .info-card { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 12px; }
+    .info-title { font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+    .muted { color: #64748b; font-size: 11px; line-height: 1.45; }
+    .route-summary { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 12px; display: none; }
+    .route-summary.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .steps { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+    .step { padding: 7px 10px; border-radius: 8px; background: #fff; border: 1px solid #e5e7eb; font-size: 11px; color: #1f2937; }
+    .toggle-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; color: #374151; }
+    .item-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .item-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; font-size: 11px; }
+    .pill { padding: 2px 6px; border-radius: 999px; font-weight: 700; font-size: 10px; color: #fff; }
+    .mini-btn { border: 1px solid #d1d5db; background: #f9fafb; border-radius: 6px; padding: 3px 7px; font-size: 10px; font-weight: 600; cursor: pointer; }
+    .mini-btn.del { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .picker-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .icon-opt { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; cursor: pointer; font-size: 10px; color: #374151; font-weight: 600; }
+    .icon-opt.active { border-color: #dc2626; background: #f5f3ff; color: #4c1d95; box-shadow: inset 0 0 0 1px #6d28d9; }
+    .color-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 6px; }
+    .color-swatch { width: 26px; height: 26px; border-radius: 999px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #cbd5e1; cursor: pointer; }
+    .color-swatch.active { box-shadow: 0 0 0 2.5px #111827; transform: scale(1.08); }
+    .poi-form { margin-top: 8px; padding: 10px; border: 1px solid #fecaca; background: #fff5f5; border-radius: 10px; display: none; }
+    #map-wrap { position: relative; flex: 1; height: 100%; }
+    #map { width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
+    .leaflet-zoom-box, .leaflet-box-select { display: none !important; }
+    .layer-switch { display: flex; align-items: center; gap: 6px; background: rgba(15,23,42,0.85); color: #fff; padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,0.2); }
+    .layer-btn { border: 1px solid #e5e7eb; background: #fff; padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .layer-btn.active { background: #dc2626; color: #ffffff; border-color: #b91c1c; }
+
+    .gps-beam-wrap {
+      position: relative; width: 120px; height: 120px;
+      transform: translate(-50%, -50%); pointer-events: none;
+    }
+    .gps-beam-cone {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: conic-gradient(from 0deg at 50% 50%,
+        rgba(37, 99, 235, 0.52) 0deg,
+        rgba(56, 189, 248, 0.34) 24deg,
+        transparent 48deg,
+        transparent 312deg,
+        rgba(56, 189, 248, 0.34) 336deg,
+        rgba(37, 99, 235, 0.52) 360deg);
+      -webkit-mask-image: radial-gradient(circle, transparent 12px, #000 15px, #000 56px, transparent 60px);
+      mask-image: radial-gradient(circle, transparent 12px, #000 15px, #000 56px, transparent 60px);
+      transform-origin: 50% 50%;
+      transition: none;
+      will-change: transform;
+    }
+    .gps-beam-arrow {
+      position: absolute; left: 50%; top: 10px;
+      width: 0; height: 0;
+      margin-left: -7px;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-bottom: 13px solid #2563eb;
+      filter: drop-shadow(0 1px 2px rgba(255,255,255,0.9));
+    }
+    .gps-focus-fab {
+      position: absolute; bottom: 124px; right: 12px; z-index: 860;
+      width: 44px; height: 44px; border-radius: 14px;
+      border: 1px solid #cbd5e1; background: rgba(255,255,255,0.97);
+      color: #0f172a; box-shadow: 0 6px 18px rgba(15,23,42,0.2);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 19px; font-weight: 700;
+    }
+    .gps-focus-fab.active {
+      background: #2563eb; color: #fff; border-color: #1d4ed8;
+    }
+    @media (max-width: 768px) {
+      .gps-focus-fab { bottom: 132px; right: 12px; }
+    }
+
+
+    .compass-hud {
+      position: absolute; top: 12px; right: 12px; z-index: 870;
+      display: flex; align-items: center; gap: 7px;
+      background: rgba(15, 23, 42, 0.92); color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;
+      padding: 6px 10px; font-size: 11px; font-weight: 700;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+      backdrop-filter: blur(8px);
+    }
+    .compass-needle {
+      width: 22px; height: 22px; border-radius: 999px;
+      background: #1e293b; border: 1px solid #475569;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; transition: transform 0.14s linear;
+    }
+    .compass-toggle-btn {
+      border: none; border-radius: 8px; padding: 5px 9px;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+      background: #334155; color: #e2e8f0;
+    }
+    .compass-toggle-btn.active {
+      background: #2563eb; color: #ffffff;
+    }
+    #map-wrap.heading-up-active {
+      background: #0f172a;
+      overflow: hidden;
+    }
+    #map.heading-up-mode {
+      transform-origin: 50% 50%;
+      transition: none;
+      will-change: transform;
+      width: 190% !important;
+      height: 190% !important;
+      left: -45% !important;
+      top: -45% !important;
+      position: relative !important;
+    }
+    #map.heading-up-mode .zone-label,
+    #map.heading-up-mode .leaflet-tooltip {
+      transform-origin: center center;
+      transform: rotate(var(--counter-rot, 0deg));
+    }
+    @media (max-width: 768px) {
+      .compass-hud { top: 58px; right: 12px; left: auto; }
+    }
+
+    .legend { position: absolute; bottom: 18px; right: 12px; z-index: 800; background: rgba(255,255,255,0.96); padding: 10px 12px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); font-size: 11px; color: #334155; line-height: 1.55; }
+    .toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 900; background: #111827; color: #fff; padding: 7px 14px; border-radius: 999px; font-size: 12px; display: none; }
+    @keyframes flowDash { to { stroke-dashoffset: -56; } }
+    @keyframes routePulse {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+    .route-glow {
+      filter: drop-shadow(0 0 10px rgba(14, 165, 233, 0.72)) drop-shadow(0 0 4px rgba(99, 102, 241, 0.45));
+    }
+    .route-flow {
+      stroke-dasharray: 14 14;
+      stroke-dashoffset: 0;
+      animation: flowDash 0.95s linear infinite;
+    }
+    .route-core-pulse {
+      animation: routePulse 2.2s ease-in-out infinite;
+    }
+    @keyframes markerFlowPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55), 0 0 14px rgba(14, 165, 233, 0.85); }
+      50% { box-shadow: 0 0 0 9px rgba(56, 189, 248, 0), 0 0 20px rgba(99, 102, 241, 0.9); }
+    }
+    .flow-ball-marker {
+      width: 20px; height: 20px; border-radius: 999px;
+      background: radial-gradient(circle at 35% 35%, #e0f2fe 0%, #38bdf8 45%, #2563eb 100%);
+      border: 3px solid #ffffff;
+      margin-left: -10px;
+      margin-top: -10px;
+      animation: markerFlowPulse 1.35s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .modern-poi {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; border-radius: 10px; color: #fff;
+      border: 2px solid #ffffff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+      transform: translate(-50%, -50%); transition: transform 0.15s ease;
+    }
+    .modern-poi svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .modern-poi.start { width: 35px; height: 35px; border-radius: 12px; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.28), 0 5px 14px rgba(0,0,0,0.32); }
+    .modern-poi.end { width: 35px; height: 35px; border-radius: 12px; box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.35), 0 5px 14px rgba(0,0,0,0.32); }
+    .zone-label {
+      background: rgba(255,255,255,0.92); border: 1px solid currentColor; border-radius: 6px;
+      padding: 1px 6px; font-size: 10px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+    .poi-mini-label {
+      background: rgba(15, 23, 42, 0.76);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.1px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(2px);
+      transform: translate(-50%, 10px);
+    }
+    .poi-mini-label.active-endpoint {
+      background: rgba(15, 23, 42, 0.92);
+      border-color: rgba(255, 255, 255, 0.65);
+      font-weight: 700;
+    }
+    #map.hide-poi-labels .poi-mini-label {
+      opacity: 0;
+    }
+  
+    .sheet-handle-wrap { display: none; }
+    .mobile-quick-bar { display: none; }
+
+    @media (max-width: 768px) {
+      html, body, #app { height: 100dvh; width: 100vw; overflow: hidden; display: block; position: relative; }
+      #map-wrap { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 1; }
+      .top-controls { top: 12px; left: 12px; z-index: 950; }
+      .leaflet-top.leaflet-left { top: 58px; left: 12px; z-index: 820; }
+      .leaflet-bottom.leaflet-right { bottom: 118px; right: 10px; z-index: 810; }
+      .legend {
+        bottom: auto; top: 12px; right: 12px; left: 56px;
+        max-width: none; padding: 6px 10px; font-size: 10px; line-height: 1.35;
+        display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center;
+      }
+      .legend > div { white-space: nowrap; }
+
+      .mobile-quick-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 920;
+        background: rgba(255, 255, 255, 0.98); border: 1px solid #e5e7eb;
+        border-radius: 16px; padding: 10px 12px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      }
+      .mobile-quick-meta { min-width: 0; flex: 1; cursor: pointer; }
+      .mobile-quick-title { font-size: 12px; font-weight: 700; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mobile-quick-sub { font-size: 11px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mobile-quick-actions { display: flex; gap: 6px; flex-shrink: 0; }
+      .mq-btn { border: none; border-radius: 999px; padding: 8px 12px; font-size: 11px; font-weight: 700; cursor: pointer; }
+      .mq-btn-primary { background: #dc2626; color: #ffffff; }
+      .mq-btn-soft { background: #f3f4f6; color: #111827; border: 1px solid #d1d5db; }
+
+      #sidebar {
+        --sheet-offset: 0px;
+        position: fixed; left: 0; right: 0; bottom: 0;
+        width: 100vw !important; min-width: 0 !important; max-width: 100vw;
+        height: 44dvh; max-height: 56dvh;
+        border-right: none; border-top: 1px solid #e5e7eb;
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.22);
+        z-index: 960; opacity: 1 !important; pointer-events: auto !important;
+        transform: translateY(var(--sheet-offset, 0px));
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), height 0.2s ease;
+        will-change: transform;
+      }
+      #sidebar.dragging { transition: none; }
+      #app.sidebar-collapsed #sidebar {
+        transform: translateY(calc(100% - 74px));
+        overflow: hidden;
+      }
+      #app.sidebar-collapsed #sidebar .panel {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #app.sidebar-collapsed .mobile-quick-bar { display: none; }
+      #app:not(.sidebar-collapsed) .mobile-quick-bar { display: none; }
+      #app:not(.sidebar-collapsed) .legend { display: none; }
+
+      .sheet-handle-wrap {
+        display: flex; justify-content: center; align-items: center;
+        padding: 8px 0 2px; cursor: pointer; touch-action: none;
+      }
+      .sheet-handle { width: 42px; height: 5px; border-radius: 999px; background: #cbd5e1; }
+      .header { padding: 8px 14px 10px; }
+      .panel { padding: 10px 14px 24px; -webkit-overflow-scrolling: touch; }
+    }
+
+
+    .walk-sim-bar {
+      position: absolute; bottom: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 890; background: rgba(15, 23, 42, 0.94); color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 16px;
+      padding: 8px 12px; display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.35); backdrop-filter: blur(8px);
+      max-width: calc(100vw - 24px);
+    }
+    .walk-sim-btn {
+      border: none; border-radius: 10px; padding: 8px 13px; font-size: 12px;
+      font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap;
+    }
+    .walk-sim-btn.back { background: #334155; color: #f8fafc; }
+    .walk-sim-btn.fwd { background: #dc2626; color: #ffffff; }
+    .walk-sim-btn.voice { background: #0f766e; color: #ffffff; }
+    .walk-sim-btn.voice.off { background: #475569; color: #cbd5e1; }
+    .walk-sim-meta {
+      font-size: 11px; line-height: 1.25; min-width: 150px; max-width: 240px;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .walk-sim-meta strong { display: block; color: #fecaca; font-size: 12px; }
+    .voice-banner {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 980; background: rgba(15, 23, 42, 0.95); color: #fff;
+      border: 1px solid #fca5a5; border-radius: 999px; padding: 7px 14px;
+      font-size: 11px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+      display: none; max-width: calc(100vw - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .voice-banner.oob {
+      background: #dc2626; border-color: #fecaca; animation: oobPulse 1s infinite;
+    }
+    @keyframes oobPulse { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.03); } }
+    @media (max-width: 768px) {
+      .walk-sim-bar { bottom: 72px; padding: 6px 8px; gap: 5px; }
+      .walk-sim-btn { padding: 7px 10px; font-size: 11px; }
+      .walk-sim-meta { min-width: 95px; max-width: 130px; font-size: 10px; }
+    }
+  
+    .role-gate {
+      position: fixed; inset: 0; z-index: 2000;
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(2px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .role-gate.hidden { display: none; }
+    .role-card {
+      background: #fff; border-radius: 16px; padding: 18px 20px;
+      width: 100%; max-width: 310px; text-align: center;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+      border: 1px solid #e5e7eb;
+    }
+    .role-card-title { font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 12px; }
+    .role-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .role-btn {
+      padding: 11px 10px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      cursor: pointer; border: 1px solid #d1d5db; background: #f9fafb; color: #111827;
+    }
+    .role-btn.worker { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+    .role-btn.admin { background: #dc2626; color: #ffffff; border-color: #b91c1c; }
+    .role-pin-wrap { margin-top: 10px; display: none; gap: 6px; }
+    .role-pin-wrap.show { display: flex; }
+    .role-pin-inp {
+      flex: 1; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 12px;
+    }
+    .role-pin-go {
+      padding: 8px 12px; border: none; border-radius: 8px; background: #111827;
+      color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .role-err { color: #dc2626; font-size: 11px; margin-top: 6px; min-height: 14px; }
+    .role-badge-btn {
+      border: none; cursor: pointer; font-size: 10px; font-weight: 700;
+      padding: 4px 8px; border-radius: 999px; background: #fee2e2; color: #991b1b;
+    }
+    body.role-worker #tab-route,
+    body.role-worker #tab-zone,
+    body.role-worker #panel-route,
+    body.role-worker #panel-zone {
+      display: none !important;
+    }
+    body.role-worker .tabs {
+      grid-template-columns: 1fr !important;
+    }
+
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <div id="role-gate" class="role-gate">
+    <div class="role-card">
+      <div class="role-card-title">Masuk sebagai apa?</div>
+      <div class="role-actions">
+        <button type="button" class="role-btn worker" onclick="loginAsWorker()">Pekerja</button>
+        <button type="button" class="role-btn admin" onclick="toggleAdminPin()">Admin</button>
+      </div>
+      <div id="role-pin-wrap" class="role-pin-wrap">
+        <input id="role-pin-inp" type="password" class="role-pin-inp" placeholder="Kode admin" onkeydown="if(event.key==='Enter')submitAdminPin()" />
+        <button type="button" class="role-pin-go" onclick="submitAdminPin()">Masuk</button>
+      </div>
+      <div id="role-err" class="role-err"></div>
+    </div>
+  </div>
+
+  <aside id="sidebar">
+    <div class="sheet-handle-wrap" onclick="toggleSidebar()" title="Tarik / tutup panel">
+      <div class="sheet-handle"></div>
+    </div>
+    <div class="header">
+      <div class="brand">
+        <div class="logo">AIG</div>
+        <div>
+          <div class="title">PT AJINOMOTO - MOJOKERTO FACTORY</div>
+          <div class="subtitle">Auto Routing KML • Modern POI</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" class="role-badge-btn" id="btn-role-switch" onclick="logoutToRoleGate()" title="Keluar / ganti role (Pekerja atau Admin)">Logout</button>
+        <button type="button" class="badge" id="btn-header-toggle" onclick="toggleSidebar()" title="Sembunyikan / tampilkan panel navigasi" style="border:none;cursor:pointer;font-size:14px;line-height:1;padding:5px 10px;">←</button>
+      </div>
+    </div>
+
+    <div class="tabs" style="grid-template-columns: 1fr 1.2fr 0.8fr;">
+      <button class="tab active" id="tab-nav" onclick="switchTab('nav')">Navigasi</button>
+      <button class="tab" id="tab-route" onclick="switchTab('route')">Edit Maps</button>
+      <button class="tab" id="tab-zone" onclick="switchTab('zone')">Zona</button>
+    </div>
+
+    <!-- TAB 1: NAVIGASI -->
+    <div id="panel-nav" class="panel">
+      <div class="field">
+        <div class="field-top">
+          <label for="start-select">Titik Awal</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="link-btn" onclick="useMyGPS()">Pakai GPS Saya</button>
+            <button type="button" class="link-btn" id="btn-live-gps" onclick="toggleLiveGpsWatch()">Live GPS: OFF</button>
+          </div>
+        </div>
+        <select id="start-select" onchange="calculateAndDraw()"></select>
+      </div>
+
+      <div class="field">
+        <label for="end-select">Titik Tujuan</label>
+        <select id="end-select" onchange="calculateAndDraw()"></select>
+      </div>
+
+      <div class="toggle-row">
+        <input type="checkbox" id="chk-jam18" onchange="calculateAndDraw()" />
+        <label for="chk-jam18" style="font-weight:500;">Lewati "JALAN DIBUKA JAM 18:00"</label>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+        <button class="btn btn-primary" id="btn-start" onclick="toggleTrip()">▲ Mulai Perjalanan</button>
+        <button class="btn btn-danger" id="btn-stop-route" onclick="stopRouteNavigation()" title="Stop rute &amp; perjalanan">■ Stop Rute</button>
+      </div>
+      <button class="btn btn-secondary" id="btn-focus-gps-panel" onclick="focusMyGpsAndCompass()">⌖ Fokus ke GPS Saya</button>
+
+      <div class="info-card" id="user-location-card" style="background:#ecfeff;border-color:#a5f3fc;">
+        <div class="info-title" style="color:#0e7490;">Tentukan Titik Lokasi Anda</div>
+        <div class="toggle-row" style="margin:4px 0 6px;">
+          <input type="checkbox" id="chk-sim-gps" onchange="toggleSimGps(this.checked)" />
+          <label for="chk-sim-gps" style="font-weight:600;color:#0f172a;">Gunakan Titik Lokasi Anda sebagai Titik Awal</label>
+        </div>
+        <div class="muted" id="sim-gps-status" style="margin-bottom:6px;">Nonaktif (memakai lokasi POI / GPS asli)</div>
+        <button type="button" class="btn btn-secondary" id="btn-pick-sim-gps" style="display:none;margin-top:0;" onclick="togglePickSimGpsOnMap()">Tentukan Titik di Peta</button>
+      </div>
+
+      <div class="muted" style="margin-top:6px;">Butuh simulasi GPS, edit rute, lokasi, atau zona? Buka tab <strong>Edit Maps</strong>.</div>
+
+
+      <div class="info-card" id="live-gps-card" style="background:#f0fdf4;border-color:#bbf7d0;display:none;">
+        <div class="info-title" style="color:#166534;">GPS Asli (Live Tracking)</div>
+        <div class="muted" id="live-gps-status">Menunggu koordinat GPS...</div>
+      </div>
+      <div id="route-summary" class="route-summary"></div>
+      <div id="route-steps" class="steps"></div>
+
+      <div class="info-card">
+        <div class="info-title">Info Auto Routing</div>
+        <div class="muted">
+          • Tekan lokasi ke-1 di peta untuk mengisi <strong>Titik Awal</strong>, lalu tekan lokasi ke-2 untuk <strong>Titik Tujuan</strong> &amp; otomatis hitung rute.<br/>• Rute aktif otomatis memakai <strong>Override Rute</strong> bila ada, jika tidak maka memakai jalur KML (Dijkstra).<br/>
+          • Zona awal hanya memuat <strong>GREEN ZONE</strong>; zona lain bisa kamu buat sendiri di tab <strong>Zona</strong>.
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: EDIT MAPS -->
+    <div id="panel-route" class="panel" style="display:none;">
+      <div class="info-card">
+        <div class="info-title">Perbaiki Rute (Tidak Harus Dari Awal)</div>
+        <div class="muted">
+          • <strong>Edit Rute Aktif:</strong> geser titik kuning pada rute atau klik garis untuk menyisipkan belokan.<br/>
+          • <strong>Gambar Ulang Total:</strong> buat jalur override dari nol.
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="btn-edit-active" onclick="toggleEditActiveRoute()">Edit Rute Aktif (Geser Titik)</button>
+      <button class="btn btn-secondary" id="btn-add-route-pt" onclick="toggleAddRoutePoint()" style="display:none;">+ Tambah Titik Rute (Klik Peta)</button>
+      <button class="btn btn-secondary" id="btn-save-edit" onclick="saveActiveRouteEdit()" style="display:none;">Simpan Perubahan Rute</button>
+      <button class="btn btn-warning" id="btn-cancel-edit" onclick="cancelActiveRouteEdit()" style="display:none;">Batal Edit</button>
+
+      <button class="btn btn-secondary" id="btn-draw-override" onclick="startOverrideDrawing()">Gambar Rute Baru Dari Nol</button>
+      <button class="btn btn-secondary" id="btn-finish-override" onclick="finishOverrideDrawing()" style="display:none;">Selesai &amp; Simpan Rute</button>
+      <button class="btn btn-warning" id="btn-cancel-override" onclick="cancelOverrideDrawing()" style="display:none;">Batal Gambar</button>
+      <button class="btn btn-danger" onclick="clearCurrentOverride()">Hapus Override Pasangan Ini</button>
+
+      <div class="info-card">
+        <div class="info-title">Rute Override Tersimpan</div>
+        <div id="override-list" class="item-list"></div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-title">Lokasi &amp; Jaringan Jalan KML</div>
+        <button class="btn btn-primary" id="btn-add-poi" onclick="openPoiCreator()">+ Tambah Lokasi (Pilih Ikon &amp; Warna)</button>
+        <div id="poi-creator" class="poi-form">
+          <div class="field">
+            <label for="poi-name" id="poi-form-title">Nama Lokasi Baru</label>
+            <input class="inp" id="poi-name" placeholder="Contoh: Gudang Bahan Kimia / Mushola WH" />
+          </div>
+          <label>Ikon Fasilitas Industri &amp; Kantor</label>
+          <div id="icon-picker" class="picker-grid"></div>
+          <label style="display:block; margin-top:8px;">Warna Marker (24 Pilihan)</label>
+          <div id="color-picker" class="color-row"></div>
+          <div class="muted" id="poi-coord-hint" style="margin-top:6px;">Klik titik di peta untuk menentukan koordinat lokasi.</div>
+          <button class="btn btn-primary" id="btn-save-poi" onclick="saveNewPoi()">Simpan Lokasi</button>
+          <button class="btn btn-secondary" onclick="closePoiCreator()">Tutup</button>
+        </div>
+        <div class="info-title" style="margin-top:12px;">Kelola / Edit / Hapus Lokasi</div>
+        <input class="inp" id="poi-search" placeholder="Cari nama lokasi..." oninput="renderPoiList()" style="margin-bottom:6px;" />
+        <div id="poi-list" class="item-list" style="max-height:220px; overflow-y:auto;"></div>
+
+        <div class="info-card" style="margin-top:10px;background:#f8fafc;border-color:#cbd5e1;">
+          <div class="info-title">Buat &amp; Hapus Ruas Jalan (Bukan Tutup/Buka)</div>
+          <button class="btn btn-primary" id="btn-snap-road" onclick="toggleRoadEndpointSnapMode()">Edit Titik Ujung Jalan (Tarik &amp; Pasang)</button>
+          <div id="road-snap-toolbar" style="display:none;margin-top:6px;padding:8px;border:1px solid #c4b5fd;background:#f5f3ff;border-radius:8px;font-size:11px;">
+            <div style="font-weight:700;color:#4c1d95;margin-bottom:4px;">Mode Tarik &amp; Pasang Titik Jalan</div>
+            <div class="muted" id="road-snap-info">Hanya muncul 2 titik ujung (A & B) saat mode ini aktif. Tarik ujungnya ke jalan/POI lain (otomatis magnet/snap).</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;">
+              <button type="button" class="mini-btn" id="btn-road-insert-mid" onclick="toggleRoadInsertMidMode()">+ Sisip Titik</button>
+              <button type="button" class="mini-btn" id="btn-road-magnet-toggle" onclick="toggleRoadMagnet()">Magnet: ON</button>
+            </div>
+            <button type="button" class="btn btn-secondary" style="margin-top:6px;padding:6px;" onclick="exitRoadEndpointSnapMode()">Selesai Edit Titik</button>
+          </div>
+          <button class="btn btn-secondary" id="btn-add-road" onclick="toggleMode('add-road')">Buat Ruas Jalan (Klik Titik-Titik)</button>
+          <div id="road-draw-actions" style="display:none;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;">
+            <button type="button" class="btn btn-primary" style="margin-top:0;" id="btn-save-road" onclick="saveDrawnRoad()">Simpan Ruas Jalan</button>
+            <button type="button" class="btn btn-warning" style="margin-top:0;" id="btn-cancel-road-draw" onclick="cancelPendingRoadDraw()">Batal Buat</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <button class="btn btn-danger" style="margin-top:6px;" id="btn-del-road" onclick="toggleMode('del-road')">Hapus Ruas Jalan</button>
+            <button class="btn btn-warning" style="margin-top:6px;" id="btn-cancel-road-mode" onclick="cancelPendingRoadDraw()">Batal Hapus</button>
+          </div>
+          <button class="btn btn-secondary" id="btn-undo-road-del" onclick="undoDeleteRoad()">Batalkan Hapus Terakhir</button>
+          <div class="info-title" style="margin-top:10px;">Daftar Ruas Jalan</div>
+          <div id="road-manage-list" class="item-list" style="max-height:170px;overflow-y:auto;"></div>
+        </div>
+        <button class="btn btn-secondary" id="btn-edit-schedule" onclick="toggleEditScheduleMode()">Jadwal / Tutup-Buka Jalan (Terpisah)</button>
+        <div class="info-card" id="road-schedule-card" style="margin-top:8px; display:none;">
+          <div class="info-title">Jadwal &amp; Buka/Tutup Jalan (Real-Time)</div>
+          <div class="field">
+            <label for="road-sched-select">Pilih Ruas Jalan</label>
+            <select id="road-sched-select" onchange="loadSelectedRoadSchedule()"></select>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <div class="field" style="margin-bottom:6px;">
+              <label for="road-open-time">Jam Buka</label>
+              <input class="inp" type="time" id="road-open-time" value="00:00" />
+            </div>
+            <div class="field" style="margin-bottom:6px;">
+              <label for="road-close-time">Jam Tutup</label>
+              <input class="inp" type="time" id="road-close-time" value="23:59" />
+            </div>
+          </div>
+          <div class="toggle-row" style="margin:4px 0 6px;">
+            <input type="checkbox" id="road-use-schedule" />
+            <label for="road-use-schedule" style="font-weight:500;">Pakai jadwal jam otomatis</label>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <button class="btn btn-secondary" style="margin-top:0;" onclick="setRoadManualStatus(false)">Buka Sekarang</button>
+            <button class="btn btn-danger" style="margin-top:0;" onclick="setRoadManualStatus(true)">Tutup Sekarang</button>
+          </div>
+          <button class="btn btn-primary" onclick="saveRoadSchedule()">Simpan Jadwal Jalan</button>
+          <div id="road-schedule-list" class="item-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: BUAT ZONA -->
+    <div id="panel-zone" class="panel" style="display:none;">
+      <div class="info-card" style="margin-top:0;">
+        <div class="info-title">Buat Zona Sendiri</div>
+        <div class="muted">Klik minimal 3 titik di peta untuk membentuk area zona, lalu klik <strong>Simpan Zona</strong>.</div>
+      </div>
+
+      <div class="field">
+        <label for="zone-name">Nama Zona</label>
+        <input class="inp" id="zone-name" placeholder="Contoh: Zona B3 / Area Loading" />
+      </div>
+
+      <div class="field">
+        <label for="zone-color">Warna Zona</label>
+        <select id="zone-color">
+          <option value="#16a34a">Hijau (Aman / Green Zone)</option>
+          <option value="#eab308">Kuning (Peringatan / Operasional)</option>
+          <option value="#dc2626">Merah (Bahaya / Terbatas)</option>
+          <option value="#2563eb">Biru (Fasilitas / Umum)</option>
+          <option value="#7c3aed">Ungu (Khusus)</option>
+        </select>
+      </div>
+
+      <div class="toggle-row">
+        <input type="checkbox" id="zone-block-route" />
+        <label for="zone-block-route" style="font-weight:500;">Hindari zona ini saat auto-routing</label>
+      </div>
+
+      <button class="btn btn-primary" id="btn-draw-zone" onclick="startZoneDrawing()">Mulai Gambar Zona di Peta</button>
+      <button class="btn btn-secondary" id="btn-save-zone" onclick="saveDrawnZone()" style="display:none;">Simpan Zona</button>
+      <button class="btn btn-warning" id="btn-cancel-zone" onclick="cancelZoneDrawing()" style="display:none;">Batal</button>
+
+      <div class="info-card">
+        <div class="info-title">Daftar Zona</div>
+        <div id="zone-list" class="item-list"></div>
+      </div>
+
+      <button class="btn btn-danger" onclick="resetAllCustom()">Reset Semua (Rute, Zona &amp; KML)</button>
+    </div>
+  </aside>
+
+  <main id="map-wrap">
+    <div id="toast" class="toast"></div>
+    <div id="voice-banner" class="voice-banner"></div>
+    <div class="walk-sim-bar" id="walk-sim-bar">
+      <button type="button" class="walk-sim-btn back" id="btn-walk-back" onclick="stepWalkSim(-1)" title="Kembali / Mundur (Panah Kiri)">← Kembali</button>
+      <div class="walk-sim-meta">
+        <strong id="walk-sim-status">Dalam Area Pabrik</strong>
+        <span id="walk-sim-guide">Tekan → atau Maju untuk mulai jalan</span>
+      </div>
+      <button type="button" class="walk-sim-btn fwd" id="btn-walk-fwd" onclick="stepWalkSim(1)" title="Maju (Panah Kanan)">Maju →</button>
+      <button type="button" class="walk-sim-btn voice" id="btn-voice-toggle" onclick="toggleVoiceGuide()" title="Suara Pemandu">🔊</button>
+    </div>
+    <div class="top-controls">
+      <button type="button" class="hamburger-btn" id="btn-toggle-sidebar" onclick="toggleSidebar()" title="Sembunyikan / tampilkan panel navigasi" aria-label="Toggle panel navigasi" aria-expanded="true">
+        <span id="sidebar-toggle-icon" style="font-size:18px;line-height:1;font-weight:600;">☰</span>
+      </button>
+    </div>
+        <div class="compass-hud" id="compass-hud">
+      <div class="compass-needle" id="compass-needle">▲</div>
+      <span id="compass-readout">U 0°</span>
+      <button type="button" class="compass-toggle-btn" id="btn-heading-up" onclick="toggleHeadingUpMode()">Auto-Putar: OFF</button>
+    </div>
+    <button type="button" class="gps-focus-fab" id="btn-fab-gps" onclick="focusMyGpsAndCompass()" title="Fokus ke GPS &amp; Arah Mata Angin" aria-label="Fokus ke GPS">⌖</button>
+    <div id="map"></div>
+    <div class="mobile-quick-bar" id="mobile-quick-bar">
+      <div class="mobile-quick-meta" onclick="toggleSidebar()">
+        <div class="mobile-quick-title" id="mq-title">NOB 2 → WH BIOMASSA</div>
+        <div class="mobile-quick-sub" id="mq-sub">Ketuk untuk buka rute &amp; alat edit</div>
+      </div>
+      <div class="mobile-quick-actions">
+        <button type="button" class="mq-btn mq-btn-soft" onclick="toggleSidebar()">Rute</button>
+        <button type="button" class="mq-btn mq-btn-primary" onclick="toggleTrip()">▲ Mulai</button>
+      </div>
+    </div>
+    <div class="legend">
+      <div><strong style="color:#38bdf8;">━━</strong> Jalan KML (Jelas &amp; Tebal)</div>
+      <div><strong style="color:#9d174d;">- -</strong> Jalan 18:00</div>
+      <div><strong style="color:#0ea5e9;">━━</strong> Rute Aktif (Neon Cyan–Biru)</div>
+      <div><strong style="color:#16a34a;">■</strong> Zona Custom Kamu</div>
+    </div>
+  </main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+</script>
+<script>
+  const STORAGE_KEY = 'ajinomoto_kml_v7_modern';
+
+  const ICON_DEFS = {
+    warehouse:  { label: 'Gudang',       color: '#0f766e', svg: '<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>' },
+    production: { label: 'Produksi',     color: '#4f46e5', svg: '<path d="M3 21V11l6 3V9l6 3V7l6 3v11H3z"/><path d="M7 21v-4h4v4"/>' },
+    office:     { label: 'Kantor',       color: '#2563eb', svg: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2"/>' },
+    parking:    { label: 'Parkir',       color: '#0284c7', svg: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.5 16V8h3.5a2.5 2.5 0 0 1 0 5H9.5"/>' },
+    security:   { label: 'Pos Satpam',   color: '#0f172a', svg: '<path d="M12 3l7 3v6c0 5-3.2 7.8-7 9-3.8-1.2-7-4-7-9V6l7-3z"/><circle cx="12" cy="11.5" r="2"/>' },
+    gate:       { label: 'Gerbang',      color: '#334155', svg: '<path d="M4 20V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M4 11h16"/><path d="M12 4v16"/>' },
+    canteen:    { label: 'Kantin',       color: '#d97706', svg: '<path d="M6 3v8a3 3 0 0 0 6 0V3"/><path d="M9 11v10"/><path d="M18 3v18"/><path d="M18 3c-2 2-2 6 0 8"/>' },
+    utility:    { label: 'Utility',      color: '#059669', svg: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>' },
+    chemical:   { label: 'Bahan Kimia',  color: '#e11d48', svg: '<path d="M9 3h6"/><path d="M10 3v6l-5 9a1.5 1.5 0 0 0 1.3 2.2h11.4A1.5 1.5 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/>' },
+    hazard:     { label: 'B3 / Limbah',  color: '#dc2626', svg: '<path d="M12 3l9 16H3L12 3z"/><path d="M12 9v5"/><circle cx="12" cy="16.8" r="1"/>' },
+    mushola:    { label: 'Mushola',      color: '#0d9488', svg: '<path d="M12 3l2.5 3.5L12 9 9.5 6.5 12 3z"/><path d="M5 13c0-3 3-5 7-5s7 2 7 5v8H5v-8z"/><path d="M10 21v-5h4v5"/>' },
+    smoking:    { label: 'Smoking Area', color: '#64748b', svg: '<path d="M3 17h14v3H3z"/><path d="M19 17v3"/><path d="M17 14c0-2 2-2.5 2-4.5S17 7 18 5"/><path d="M21 14c0-1.5 1-2 1-3.5"/>' },
+    hydrant:    { label: 'Hydrant / APAR', color: '#b91c1c', svg: '<path d="M8 10a4 4 0 0 1 8 0v10H8V10z"/><path d="M5 13h3M16 13h3"/><path d="M6 20h12"/>' },
+    clinic:     { label: 'Klinik / P3K', color: '#16a34a', svg: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6M9 12h6"/>' },
+    tank:       { label: 'Tangki / Silo',color: '#0369a1', svg: '<ellipse cx="12" cy="6" rx="6" ry="2.5"/><path d="M6 6v12c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M6 12c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5"/>' },
+    lab:        { label: 'Lab / QC',     color: '#7e22ce', svg: '<path d="M8 3h8"/><path d="M10 3v5l-4 9a1.5 1.5 0 0 0 1.4 2.2h9.2A1.5 1.5 0 0 0 18 17l-4-9V3"/><circle cx="11" cy="15" r="1"/><circle cx="14" cy="13" r="1"/>' },
+    loading:    { label: 'Loading Dock', color: '#ea580c', svg: '<path d="M3 17V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10"/><path d="M3 13h18"/><path d="M7 17v3M17 17v3"/>' },
+    wwt:        { label: 'IPAL / WWT',   color: '#0891b2', svg: '<path d="M12 3c-4 5-6 8-6 11a6 6 0 0 0 12 0c0-3-2-6-6-11z"/><path d="M9 15c1.5 1 3.5 1 5 0"/>' },
+    hall:       { label: 'Hall',         color: '#dc2626', svg: '<path d="M3 10l9-6 9 6"/><path d="M5 10v9M9 10v9M15 10v9M19 10v9"/><path d="M3 20h18"/>' },
+    field:      { label: 'Area Terbuka', color: '#15803d', svg: '<path d="M12 20V10"/><path d="M12 14c-4 0-7-2.5-7-6 4 0 7 2.5 7 6z"/><path d="M12 12c4 0 7-2.5 7-6-4 0-7 2.5-7 6z"/>' },
+    park_truck: { label: 'Parkir Truk',  color: '#0369a1', svg: '<path d="M2 16V7h12v9H2z"/><path d="M14 10h4l3 3v3h-7v-6z"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>' },
+    park_moto:  { label: 'Parkir Motor', color: '#0284c7', svg: '<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M6 17h4l3-5h3l2 5"/><path d="M11 9h4"/>' },
+    park_ev:    { label: 'Parkir EV / SPKLU', color: '#16a34a', svg: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M13 7l-4 6h4l-2 4 5-6h-4l2-4z"/>' },
+    assembly:   { label: 'Assembly Point', color: '#22c55e', svg: '<path d="M12 3v18"/><path d="M5 9l7-6 7 6"/><path d="M5 15l7 6 7-6"/>' },
+    weighbridge:{ label: 'Timbangan',    color: '#475569', svg: '<rect x="3" y="15" width="18" height="5" rx="1.5"/><path d="M7 15l2-6h6l2 6"/><circle cx="12" cy="7" r="2"/>' },
+    boiler:     { label: 'Boiler / Genset',color: '#b45309', svg: '<rect x="4" y="6" width="16" height="12" rx="4"/><path d="M8 10v4M12 9v6M16 10v4"/>' },
+    compressor: { label: 'Kompresor',    color: '#0e7490', svg: '<circle cx="12" cy="12" r="7"/><path d="M12 8v8M8 12h8"/>' },
+    tps_b3:     { label: 'TPS B3',       color: '#991b1b', svg: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M9 9h6M10 13h4"/>' },
+    locker:     { label: 'Loker / APD',  color: '#6d28d9', svg: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 3v18M8.5 9h1.5M14 9h1.5"/>' },
+    cctv:       { label: 'Pos CCTV / Control', color: '#1e293b', svg: '<path d="M3 10l12-4 3 7-12 4-3-7z"/><path d="M11 15l2 5"/><path d="M19 7a4 4 0 0 1 1 4"/>' }
+  };
+
+  const COLOR_SWATCHES = [
+    '#0f766e', '#0d9488', '#0891b2', '#0284c7', '#0369a1', '#2563eb', '#4f46e5', '#7c3aed',
+    '#7e22ce', '#c026d3', '#db2777', '#e11d48', '#dc2626', '#b91c1c', '#ea580c', '#d97706',
+    '#eab308', '#65a30d', '#16a34a', '#15803d', '#059669', '#64748b', '#334155', '#0f172a'
+  ];
+
+  const ORIGINAL_POIS = [
+    { id: 'wh_biomassa', name: 'WH BIOMASSA', type: 'warehouse', lat: -7.4473766, lng: 112.4425625 },
+    { id: 'kantin_1', name: 'Kantin 1', type: 'canteen', lat: -7.4498234, lng: 112.4448049 },
+    { id: 'subraw_material', name: 'Subraw Material', type: 'warehouse', lat: -7.4478353, lng: 112.4449692 },
+    { id: 'nob_2', name: 'NOB 2', type: 'office', lat: -7.4497915, lng: 112.4441257 },
+    { id: 'nob_1', name: 'NOB 1', type: 'office', lat: -7.4500574, lng: 112.4444193 },
+    { id: 'gerbang_utama', name: 'Gerbang Utama', type: 'gate', lat: -7.4507854, lng: 112.4444042 },
+    { id: 'gedung_eng', name: 'Gedung Engineering & Maintenance', type: 'production', lat: -7.4508538, lng: 112.4435802 },
+    { id: 'gedung_mfh', name: 'Gedung Multifunction Hall', type: 'hall', lat: -7.4507867, lng: 112.4439188 },
+    { id: 'parkir_1', name: 'Gedung Parkir 1', type: 'parking', lat: -7.4506283, lng: 112.4441661 },
+    { id: 'parkir_2', name: 'Gedung Parkir 2', type: 'parking', lat: -7.450607, lng: 112.4438335 },
+    { id: 'kantor_utility', name: 'Kantor Utility', type: 'utility', lat: -7.4498267, lng: 112.4438181 },
+    { id: 'unloading_hcl', name: 'Unloading HCL', type: 'hazard', lat: -7.4502801, lng: 112.4435378 },
+    { id: 'lapangan_amina', name: 'Lapangan Amina', type: 'field', lat: -7.4508112, lng: 112.4426535 },
+    { id: 'agridev', name: 'Agridev', type: 'field', lat: -7.4510253, lng: 112.4422431 },
+    { id: 'tanki_amonia', name: 'Tanki Amonia', type: 'hazard', lat: -7.4481854, lng: 112.4432714 },
+    { id: 'parkir_amonia', name: 'Parkir Amonia', type: 'parking', lat: -7.4478367, lng: 112.4433136 },
+    { id: 'gerbang_3', name: 'Gerbang Masuk 3', type: 'gate', lat: -7.4527591, lng: 112.4422528 },
+    { id: 'pengolahan_air', name: 'Pengolahan Air (Utility)', type: 'utility', lat: -7.4502669, lng: 112.4438905 },
+    { id: 'gerbang_2', name: 'Gerbang Masuk 2', type: 'security', lat: -7.4517529, lng: 112.4434119 }
+  ];
+
+  const ORIGINAL_ROADS = [
+    { id: 'r1', name: 'Ruas KML 1', restricted: false, coords: [[-7.4506639,112.4411226],[-7.4493979,112.4437029]] },
+    { id: 'r2', name: 'Ruas KML 2', restricted: false, coords: [[-7.4515723,112.4406594],[-7.4501853,112.4399646]] },
+    { id: 'r3', name: 'Ruas KML 3', restricted: false, coords: [[-7.4458858,112.4420049],[-7.4466172,112.4423589]] },
+    { id: 'r4', name: 'Ruas KML 4', restricted: false, coords: [[-7.4485683,112.4433174],[-7.4466172,112.4423589]] },
+    { id: 'r5', name: 'Ruas KML 5', restricted: false, coords: [[-7.4466172,112.4423589],[-7.4469307,112.4417098]] },
+    { id: 'r6', name: 'Ruas KML 6', restricted: false, coords: [[-7.4467818,112.4420102],[-7.4462898,112.4417661],[-7.4458323,112.4418332]] },
+    { id: 'r7', name: 'Ruas KML 7', restricted: false, coords: [[-7.4478711,112.4429678],[-7.4475174,112.4438422]] },
+    { id: 'r8', name: 'Ruas KML 8', restricted: false, coords: [[-7.4475174,112.4438422],[-7.448153,112.4441721]] },
+    { id: 'r9', name: 'Ruas KML 9', restricted: false, coords: [[-7.4485683,112.4433174],[-7.448153,112.4441721]] },
+    { id: 'r10', name: 'Ruas KML 10', restricted: false, coords: [[-7.448153,112.4441721],[-7.4477967,112.4450492]] },
+    { id: 'r11', name: 'Ruas KML 11', restricted: false, coords: [[-7.448153,112.4441721],[-7.4488565,112.4445758]] },
+    { id: 'r12', name: 'Ruas KML 12', restricted: false, coords: [[-7.4488565,112.4445758],[-7.4494808,112.44484]] },
+    { id: 'r13', name: 'Garis 16', restricted: false, coords: [[-7.4499419,112.4439665],[-7.4494808,112.44484]] },
+    { id: 'r14', name: 'Ruas KML 14', restricted: false, coords: [[-7.4494808,112.44484],[-7.4498133,112.4449928],[-7.4502361,112.4441426]] },
+    { id: 'r15', name: 'Garis 18', restricted: false, coords: [[-7.4507095,112.444351],[-7.4504037,112.4441954],[-7.4502361,112.4441426],[-7.4499419,112.4439665]] },
+    { id: 'r16', name: 'Ruas KML 16', restricted: false, coords: [[-7.4527618,112.4422501],[-7.452105,112.4419385],[-7.4521528,112.4418446],[-7.4512246,112.4413806]] },
+    { id: 'r17', name: 'Ruas KML 17', restricted: false, coords: [[-7.4509986,112.4418292],[-7.4514567,112.4420599]] },
+    { id: 'r18', name: 'Ruas KML 18', restricted: false, coords: [[-7.4516868,112.4416106],[-7.4514567,112.4420599]] },
+    { id: 'r19', name: 'Ruas KML 19', restricted: false, coords: [[-7.4514567,112.4420599],[-7.4519199,112.4422779],[-7.4521023,112.4419412]] },
+    { id: 'r20', name: 'Ruas KML 20', restricted: false, coords: [[-7.4517529,112.4434119],[-7.4514644,112.443255],[-7.4505109,112.4428312]] },
+    { id: 'r21', name: 'Ruas KML 21', restricted: false, coords: [[-7.4498208,112.4407418],[-7.4512379,112.441386]] },
+    { id: 'r22', name: 'JALAN DIBUKA JAM 18:00', restricted: false, manualClosed: false, useSchedule: false, openTime: '18:00', closeTime: '05:00', coords: [[-7.4499419,112.4439665],[-7.4492551,112.443658],[-7.4488452,112.4434743],[-7.4485683,112.4433174]] },
+    { id: 'r23', name: 'Ruas KML 23', restricted: false, coords: [[-7.4512757,112.4405077],[-7.4509086,112.4412373]] },
+    { id: 'r24', name: 'Garis 3', restricted: false, coords: [[-7.4501853,112.4399646],[-7.4485497,112.4433576]] },
+    { id: 'r25', name: 'Garis 1', restricted: false, coords: [[-7.4515723,112.4406594],[-7.4499286,112.4439933]] }
+  ];
+
+  const INITIAL_ZONES = [
+    { id: 'gz1', label: 'GREEN ZONE', color: '#16a34a', blockRoute: false, coords: [[-7.4520722,112.4418676],[-7.4519074,112.4422163],[-7.4515284,112.4420205],[-7.451692,112.4416732]] },
+    { id: 'gz2', label: 'GREEN ZONE', color: '#16a34a', blockRoute: false, coords: [[-7.4506789,112.4444828],[-7.4502773,112.4449254],[-7.4500286,112.4447484],[-7.4502906,112.444283]] }
+  ];
+
+  function loadState() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (s && s.pois && s.roads && s.zones) {
+        const r22 = s.roads.find(r => r.id === 'r22');
+        if (r22 && r22.manualClosed === undefined && !r22.useSchedule) {
+          r22.restricted = false;
+          r22.manualClosed = false;
+        }
+        return s;
+      }
+    } catch {}
+    return {
+      pois: ORIGINAL_POIS.map(p => ({ ...p })),
+      roads: ORIGINAL_ROADS.map(r => ({ ...r, coords: r.coords.map(c => [...c]) })),
+      zones: INITIAL_ZONES.map(z => ({ ...z, coords: z.coords.map(c => [...c]) })),
+      overrides: {}
+    };
+  }
+
+  let state = loadState();
+  if (!state.overrides) state.overrides = {};
+  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  let mode = 'none';
+  let editScheduleMode = false;
+  let pendingRoadStart = null;
+  let draftPoints = [];
+  let editableRouteCoords = [];
+  let newPoiType = 'warehouse', newPoiColor = ICON_DEFS.warehouse.color, newPoiCoord = null;
+  let tripTimer = null, tripMarker = null, currentRouteCoords = [];
+  let tapPickStep = 0; // 0 = idle, 1 = next tap fills start, 2 = next tap fills end
+  let tapPickTempStart = null;
+  let simGpsEnabled = false;
+  let simGpsCoord = [-7.4497915, 112.4441257]; // Default: NOB 2
+  let simGpsMarker = null;
+  let simGpsPickMode = false;
+
+
+  function isGpsStartMode() {
+    const startSelVal = (document.getElementById('start-select') || {}).value || '';
+    return Boolean(liveGpsActive || simGpsEnabled || startSelVal === '__live_gps__' || startSelVal === '__sim_gps__');
+  }
+
+  function getEffectiveStartCoord(startPoi) {
+    if (liveGpsActive && liveGpsCoord) return [...liveGpsCoord];
+    if (simGpsEnabled && simGpsCoord) return [...simGpsCoord];
+    return startPoi ? [startPoi.lat, startPoi.lng] : [...simGpsCoord];
+  }
+
+  function updateSimGpsMarker() {
+    if (simGpsMarker) { map.removeLayer(simGpsMarker); simGpsMarker = null; }
+    if (!simGpsEnabled || !simGpsCoord) {
+      if (typeof clearGpsBeamCone === 'function') clearGpsBeamCone();
+      return;
+    }
+    simGpsMarker = L.circleMarker(simGpsCoord, {
+      radius: 9, color: '#ffffff', weight: 3, fillColor: '#06b6d4', fillOpacity: 1, zIndexOffset: 900
+    }).addTo(map).bindTooltip('Titik Lokasi Anda (Titik Awal)', { permanent: true, direction: 'top', offset: [0, -10] });
+    simGpsMarker.on('click', (ev) => {
+      if (mode === 'draw-override') {
+        L.DomEvent.stop(ev);
+        const pt = [simGpsCoord[0], simGpsCoord[1]];
+        if (!draftPoints.length || distM(draftPoints[draftPoints.length - 1], pt) > 0.5) {
+          draftPoints.push(pt);
+          renderDraftOverridePreview();
+          showToast(`Titik Lokasi Anda ditambahkan ke rute (belokan ke-${draftPoints.length})`);
+        }
+      }
+    });
+  }
+
+  let simGpsAwaitingTap = false;
+
+  function syncStartSelectWithSimGps() {
+    const s = document.getElementById('start-select');
+    if (!s) return;
+    let opt = s.querySelector('option[value="__sim_gps__"]');
+    if (simGpsEnabled) {
+      if (!opt) {
+        opt = new Option(`Lokasi Saya (Titik Dipilih: ${simGpsCoord[0].toFixed(5)}, ${simGpsCoord[1].toFixed(5)})`, '__sim_gps__');
+        s.insertBefore(opt, s.firstChild);
+      } else {
+        opt.textContent = `Lokasi Saya (Titik Dipilih: ${simGpsCoord[0].toFixed(5)}, ${simGpsCoord[1].toFixed(5)})`;
+      }
+      s.value = '__sim_gps__';
+    } else if (opt) {
+      const wasSelected = s.value === '__sim_gps__';
+      opt.remove();
+      if (wasSelected) s.value = '';
+    }
+  }
+
+  function toggleSimGps(forceState) {
+    simGpsEnabled = typeof forceState === 'boolean' ? forceState : !simGpsEnabled;
+    const chk = document.getElementById('chk-sim-gps');
+    if (chk) chk.checked = simGpsEnabled;
+    const btnPick = document.getElementById('btn-pick-sim-gps');
+    if (btnPick) btnPick.style.display = simGpsEnabled ? 'block' : 'none';
+    const statusEl = document.getElementById('sim-gps-status');
+    if (statusEl) {
+      statusEl.textContent = simGpsEnabled
+        ? `Aktif: ${simGpsCoord[0].toFixed(6)}, ${simGpsCoord[1].toFixed(6)}`
+        : 'Nonaktif (memakai lokasi POI / GPS asli)';
+    }
+    if (simGpsEnabled) {
+      simGpsPickMode = false;
+      simGpsAwaitingTap = false;
+      if (btnPick) btnPick.classList.remove('btn-active');
+      syncStartSelectWithSimGps();
+      updateTapPickBanner();
+      showToast('Titik Lokasi Anda aktif — klik "Set Koordinat GPS di Peta" untuk menentukan titik');
+    } else {
+      simGpsPickMode = false;
+      simGpsAwaitingTap = false;
+      if (btnPick) btnPick.classList.remove('btn-active');
+      syncStartSelectWithSimGps();
+      if (typeof stopTrip === 'function') stopTrip();
+      if (typeof walkMarker !== 'undefined' && walkMarker) {
+        map.removeLayer(walkMarker);
+        walkMarker = null;
+      }
+      if (typeof clearGpsBeamCone === 'function') clearGpsBeamCone();
+      if (simGpsMarker) { map.removeLayer(simGpsMarker); simGpsMarker = null; }
+      walkRouteSamples = [];
+      walkIdx = 0;
+      const walkStatus = document.getElementById('walk-sim-status');
+      const walkGuide = document.getElementById('walk-sim-guide');
+      if (walkStatus) { walkStatus.textContent = 'Rute Siap'; walkStatus.style.color = '#86efac'; }
+      if (walkGuide) {
+        const sPoi = state.pois.find(p => p.id === (document.getElementById('start-select') || {}).value);
+        const ePoi = state.pois.find(p => p.id === (document.getElementById('end-select') || {}).value);
+        walkGuide.textContent = (sPoi && ePoi) ? `${sPoi.name} → ${ePoi.name}` : 'Tekan titik di peta atau pilih di kolom';
+      }
+      updateTapPickBanner();
+    }
+    updateSimGpsMarker();
+    if (simGpsEnabled && simGpsCoord) { const nextH = (currentRouteCoords && currentRouteCoords.length > walkIdx + 1) ? bearingDeg(simGpsCoord, currentRouteCoords[walkIdx + 1]) : (gpsHeadingDeg || 0); updateGpsBeamCone(simGpsCoord, nextH); }
+    calculateAndDraw(true);
+    
+  }
+
+  function togglePickSimGpsOnMap() {
+    if (!simGpsEnabled) toggleSimGps(true);
+    simGpsPickMode = !simGpsPickMode;
+    const btn = document.getElementById('btn-pick-sim-gps');
+    if (btn) btn.classList.toggle('btn-active', simGpsPickMode);
+    showToast(simGpsPickMode ? 'Klik titik di peta untuk set posisi Titik Lokasi Anda' : 'Mode pilih Titik Lokasi Anda selesai');
+  }
+
+  function setSimGpsPreset(poiId) {
+    const p = state.pois.find(x => x.id === poiId);
+    if (!p) return;
+    simGpsCoord = [p.lat, p.lng];
+    simGpsPickMode = false;
+    simGpsAwaitingTap = false;
+    const btnPick = document.getElementById('btn-pick-sim-gps');
+    if (btnPick) btnPick.classList.remove('btn-active');
+    if (!simGpsEnabled) {
+      simGpsEnabled = true;
+      const chk = document.getElementById('chk-sim-gps');
+      if (chk) chk.checked = true;
+      if (btnPick) btnPick.style.display = 'block';
+    }
+    syncStartSelectWithSimGps();
+    const statusEl = document.getElementById('sim-gps-status');
+    if (statusEl) statusEl.textContent = `Aktif: ${simGpsCoord[0].toFixed(6)}, ${simGpsCoord[1].toFixed(6)}`;
+    updateSimGpsMarker();
+    updateTapPickBanner();
+    calculateAndDraw(true);
+    showToast(`Lokasi Saya dipindah ke dekat ${p.name}`);
+  }
+
+  function updateTapPickBanner() {
+    let el = document.getElementById('tap-pick-banner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'tap-pick-banner';
+      el.style.cssText = 'position:absolute;top:58px;right:12px;z-index:880;background:rgba(17,24,39,0.92);color:#fff;padding:7px 12px;border-radius:10px;font-size:11px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,0.2);display:none;max-width:260px;';
+      document.getElementById('map-wrap').appendChild(el);
+    }
+    if (mode !== 'none' || editScheduleMode) {
+      el.style.display = 'none';
+      return;
+    }
+    if (simGpsEnabled && simGpsPickMode) {
+      el.style.display = 'block';
+      el.innerHTML = `Titik Lokasi Anda Aktif<br><span style="color:#67e8f9;">Tekan bebas di peta untuk mengisi Lokasi Saya (Titik Awal)</span>`;
+    } else if (simGpsEnabled && simGpsAwaitingTap) {
+      el.style.display = 'block';
+      el.innerHTML = `Lokasi Saya sudah terisi<br><span style="color:#c4b5fd;">Tekan lokasi tujuan di peta untuk rute tercepat</span>`;
+    } else if (tapPickStep === 1 && tapPickTempStart) {
+      el.style.display = 'block';
+      el.innerHTML = `Titik 1: <strong>${tapPickTempStart.name}</strong><br><span style="color:#c4b5fd;">Tekan lokasi ke-2 di peta untuk Tujuan</span>`;
+    } else {
+      el.style.display = 'none';
+    }
+  }
+
+  function applyTapPickedPoi(poi) {
+    if (!poi) return;
+    initialEmptySelection = false;
+    const startSel = document.getElementById('start-select');
+    const endSel = document.getElementById('end-select');
+    if (simGpsEnabled) {
+      syncStartSelectWithSimGps();
+      endSel.value = poi.id;
+      simGpsAwaitingTap = false;
+      tapPickStep = 2;
+      tapPickTempStart = null;
+      updateTapPickBanner();
+      calculateAndDraw(false);
+      return;
+    }
+    if (!startSel.value || tapPickStep === 0 || tapPickStep === 2) {
+      tapPickTempStart = poi;
+      startSel.value = poi.id;
+      if (endSel.value === poi.id) endSel.value = '';
+      tapPickStep = 1;
+      renderMapLayers();
+      updateTapPickBanner();
+    } else if (tapPickStep === 1) {
+      const baseStartId = tapPickTempStart ? tapPickTempStart.id : startSel.value;
+      if (baseStartId === poi.id) {
+        return;
+      }
+      startSel.value = baseStartId;
+      endSel.value = poi.id;
+      tapPickStep = 2;
+      tapPickTempStart = null;
+      updateTapPickBanner();
+      calculateAndDraw(false);
+    }
+  }
+
+  const map = L.map('map', { zoomControl: true, maxZoom: 21, boxZoom: false, doubleClickZoom: false }).setView([-7.4498, 112.4433], 17);
+  const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxNativeZoom: 18,
+    maxZoom: 21,
+    attribution: 'Esri World Imagery'
+  });
+  const googleSatFallback = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+    maxNativeZoom: 20,
+    maxZoom: 21,
+    opacity: 0.98
+  });
+  satLayer.addTo(map);
+  satLayer.on('tileerror', () => {
+    if (!map.hasLayer(googleSatFallback)) {
+      googleSatFallback.addTo(map);
+    }
+  });
+
+  map.createPane('closedRoadPane');
+  map.getPane('closedRoadPane').style.zIndex = 435;
+  const zoneLayer = L.layerGroup().addTo(map);
+  const roadLayer = L.layerGroup().addTo(map);
+  const closedRoadLayer = L.layerGroup().addTo(map);
+  map.createPane('routePane');
+  map.getPane('routePane').style.zIndex = 460;
+  const routeLayer = L.layerGroup().addTo(map);
+  const routeTraveledLayer = L.layerGroup().addTo(map);
+  const draftLayer = L.layerGroup().addTo(map);
+  const editLayer = L.layerGroup().addTo(map);
+  const roadHandleLayer = L.layerGroup().addTo(map);
+  const poiLayer = L.layerGroup().addTo(map);
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.style.display = 'block';
+    clearTimeout(showToast._t); showToast._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+  }
+
+  function setLayer() { satLayer.addTo(map); }
+
+  function updateSidebarToggleIcon(collapsed) {
+    const icon = document.getElementById('sidebar-toggle-icon');
+    const btn = document.getElementById('btn-toggle-sidebar');
+    const hBtn = document.getElementById('btn-header-toggle');
+    if (icon) icon.textContent = collapsed ? '☰' : '←';
+    if (hBtn) hBtn.textContent = collapsed ? '☰' : '←';
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(!collapsed));
+      btn.title = collapsed ? 'Tampilkan panel navigasi' : 'Sembunyikan panel navigasi';
+    }
+  }
+
+  function toggleSidebar() {
+    const appEl = document.getElementById('app');
+    const collapsed = appEl.classList.toggle('sidebar-collapsed');
+    updateSidebarToggleIcon(collapsed);
+    setTimeout(() => map.invalidateSize(), 240);
+    showToast(collapsed ? 'Panel navigasi disembunyikan' : 'Panel navigasi ditampilkan');
+  }
+
+  function switchTab(tab) {
+    ['nav', 'route', 'zone'].forEach(k => {
+      document.getElementById('tab-' + k).classList.toggle('active', k === tab);
+      document.getElementById('panel-' + k).style.display = k === tab ? 'block' : 'none';
+    });
+  }
+
+  function renderPickers() {
+    const ip = document.getElementById('icon-picker');
+    ip.innerHTML = '';
+    Object.entries(ICON_DEFS).forEach(([key, def]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'icon-opt' + (newPoiType === key ? ' active' : '');
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${def.color}" stroke-width="2">${def.svg}</svg><span>${def.label}</span>`;
+      btn.onclick = () => { newPoiType = key; newPoiColor = def.color; renderPickers(); };
+      ip.appendChild(btn);
+    });
+    const cp = document.getElementById('color-picker');
+    cp.innerHTML = '';
+    COLOR_SWATCHES.forEach(hex => {
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'color-swatch' + (newPoiColor.toLowerCase() === hex ? ' active' : '');
+      sw.style.background = hex;
+      sw.onclick = () => { newPoiColor = hex; renderPickers(); };
+      cp.appendChild(sw);
+    });
+  }
+
+  let editingPoiId = null;
+
+  function openPoiCreator(poiId = null) {
+    editingPoiId = poiId || null;
+    mode = 'pick-poi';
+    draftLayer.clearLayers();
+    const form = document.getElementById('poi-creator');
+    const titleEl = document.getElementById('poi-form-title');
+    const nameInput = document.getElementById('poi-name');
+    const saveBtn = document.getElementById('btn-save-poi');
+    form.style.display = 'block';
+
+    if (editingPoiId) {
+      const p = state.pois.find(x => x.id === editingPoiId);
+      if (!p) return;
+      const def = ICON_DEFS[p.type] || ICON_DEFS.office;
+      newPoiType = p.type || 'office';
+      newPoiColor = p.color || def.color;
+      newPoiCoord = [p.lat, p.lng];
+      titleEl.textContent = `Edit Lokasi: ${p.name}`;
+      nameInput.value = p.name;
+      saveBtn.textContent = 'Update Lokasi';
+      document.getElementById('poi-coord-hint').textContent = `Koordinat: ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)} (klik peta untuk geser)`;
+      L.circleMarker(newPoiCoord, { radius: 8, color: '#fff', weight: 2.5, fillColor: newPoiColor, fillOpacity: 1 }).addTo(draftLayer);
+      map.setView(newPoiCoord, Math.max(map.getZoom(), 18));
+      renderPickers();
+      showToast(`Edit "${p.name}" — klik peta untuk pindah titik bila perlu`);
+    } else {
+      newPoiCoord = null;
+      newPoiType = 'chemical';
+      newPoiColor = ICON_DEFS.chemical.color;
+      titleEl.textContent = 'Nama Lokasi Baru';
+      nameInput.value = '';
+      saveBtn.textContent = 'Simpan Lokasi';
+      document.getElementById('poi-coord-hint').textContent = 'Klik titik di peta untuk menentukan koordinat lokasi.';
+      renderPickers();
+      showToast('Klik lokasi di peta');
+    }
+  }
+
+  function closePoiCreator() {
+    mode = 'none'; editingPoiId = null; newPoiCoord = null; draftLayer.clearLayers();
+    document.getElementById('poi-creator').style.display = 'none';
+  }
+
+  function saveNewPoi() {
+    const name = (document.getElementById('poi-name').value || '').trim();
+    if (!name) return showToast('Isi nama lokasi dulu');
+    if (!newPoiCoord) return showToast('Klik titik di peta dulu');
+
+    const curStart = document.getElementById('start-select').value;
+    const curEnd = document.getElementById('end-select').value;
+
+    if (editingPoiId) {
+      const idx = state.pois.findIndex(x => x.id === editingPoiId);
+      if (idx === -1) return;
+      state.pois[idx] = {
+        ...state.pois[idx],
+        name,
+        type: newPoiType,
+        color: newPoiColor,
+        lat: newPoiCoord[0],
+        lng: newPoiCoord[1]
+      };
+      saveState();
+      const updatedId = editingPoiId;
+      closePoiCreator();
+      populateSelects(curStart, curEnd);
+      renderLists();
+      calculateAndDraw(false);
+      showToast(`Lokasi "${name}" diperbarui`);
+    } else {
+      const id = 'poi_' + Date.now();
+      state.pois.push({ id, name, type: newPoiType, color: newPoiColor, lat: newPoiCoord[0], lng: newPoiCoord[1] });
+      saveState();
+      closePoiCreator();
+      populateSelects(curStart, id);
+      renderLists();
+      calculateAndDraw(true);
+      showToast(`Lokasi "${name}" disimpan & rute diperbarui`);
+    }
+  }
+
+  function deletePoi(poiId) {
+    const p = state.pois.find(x => x.id === poiId);
+    if (!p) return;
+    if (state.pois.length <= 2) return showToast('Minimal harus ada 2 lokasi tersisa');
+    if (!window.confirm(`Hapus lokasi "${p.name}"?`)) return;
+    state.pois = state.pois.filter(x => x.id !== poiId);
+    Object.keys(state.overrides || {}).forEach(k => {
+      const [a, b] = k.split('__');
+      if (a === poiId || b === poiId) delete state.overrides[k];
+    });
+    if (editingPoiId === poiId) closePoiCreator();
+    saveState();
+    populateSelects();
+    renderLists();
+    calculateAndDraw(false);
+    showToast(`Lokasi "${p.name}" dihapus`);
+  }
+
+  function renderPoiList() {
+    const box = document.getElementById('poi-list');
+    if (!box) return;
+    const q = ((document.getElementById('poi-search') || {}).value || '').trim().toLowerCase();
+    const list = state.pois.filter(p => !q || p.name.toLowerCase().includes(q) || (ICON_DEFS[p.type]?.label || '').toLowerCase().includes(q));
+    box.innerHTML = list.length ? '' : '<div class="muted">Lokasi tidak ditemukan.</div>';
+    list.forEach(p => {
+      const def = ICON_DEFS[p.type] || ICON_DEFS.office;
+      const bg = p.color || def.color;
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      row.innerHTML = `
+        <span style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <span class="pill" style="background:${bg};flex-shrink:0;">${def.label}</span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${p.name}</strong></span>
+        </span>
+        <span style="display:flex;gap:4px;flex-shrink:0;">
+          <button type="button" class="mini-btn" title="Fokus">Fokus</button>
+          <button type="button" class="mini-btn" title="Edit">Edit</button>
+          <button type="button" class="mini-btn del" title="Hapus">Hapus</button>
+        </span>`;
+      const [btnFocus, btnEdit, btnDel] = row.querySelectorAll('button');
+      btnFocus.onclick = () => map.setView([p.lat, p.lng], 19);
+      btnEdit.onclick = () => openPoiCreator(p.id);
+      btnDel.onclick = () => deletePoi(p.id);
+      box.appendChild(row);
+    });
+  }
+
+  function toggleAddRoutePoint() {
+    if (mode !== 'edit-route' && mode !== 'add-route-pt') return showToast('Aktifkan Edit Rute Aktif dulu');
+    mode = mode === 'add-route-pt' ? 'edit-route' : 'add-route-pt';
+    const b = document.getElementById('btn-add-route-pt');
+    b.classList.toggle('btn-active', mode === 'add-route-pt');
+    showToast(mode === 'add-route-pt' ? 'Klik di peta untuk menyisipkan titik rute baru' : 'Mode tambah titik dimatikan');
+  }
+
+  function toggleEditActiveRoute() {
+    if (currentRouteCoords.length < 2) return showToast('Belum ada rute aktif');
+    mode = 'edit-route';
+    editableRouteCoords = currentRouteCoords.map(c => [...c]);
+    document.getElementById('btn-edit-active').style.display = 'none';
+    document.getElementById('btn-add-route-pt').style.display = 'block';
+    document.getElementById('btn-add-route-pt').classList.remove('btn-active');
+    document.getElementById('btn-save-edit').style.display = 'block';
+    document.getElementById('btn-cancel-edit').style.display = 'block';
+    renderEditableRoute();
+    showToast('Titik awal dikunci di lokasi; taruh titik di depannya dulu sebelum belok');
+  }
+
+  function renderEditableRoute() {
+    editLayer.clearLayers();
+    const poly = L.polyline(editableRouteCoords, { color: '#f59e0b', weight: 9, dashArray: '8,6', bubblingMouseEvents: false }).addTo(editLayer);
+    poly.on('mousedown', (e) => {
+      L.DomEvent.stop(e);
+    });
+    poly.on('click', (e) => {
+      L.DomEvent.stop(e);
+      let bestIdx = 0, bestDist = Infinity;
+      for (let i = 0; i < editableRouteCoords.length - 1; i++) {
+        const mid = [(editableRouteCoords[i][0] + editableRouteCoords[i + 1][0]) / 2, (editableRouteCoords[i][1] + editableRouteCoords[i + 1][1]) / 2];
+        const d = map.distance([e.latlng.lat, e.latlng.lng], mid);
+        if (d < bestDist) { bestDist = d; bestIdx = i + 1; }
+      }
+      editableRouteCoords.splice(bestIdx, 0, [e.latlng.lat, e.latlng.lng]);
+      renderEditableRoute();
+      showToast('Titik belokan ditambahkan');
+    });
+
+    editableRouteCoords.forEach((pt, idx) => {
+      const isStartPt = idx === 0;
+      const isEndPt = idx === editableRouteCoords.length - 1;
+      const isEndpoint = isStartPt || isEndPt;
+      const m = L.circleMarker(pt, {
+        radius: isEndpoint ? 10 : 9,
+        color: isEndpoint ? '#ffffff' : '#111827',
+        weight: 2.5,
+        fillColor: isStartPt ? '#2563eb' : (isEndPt ? '#b91c1c' : '#facc15'),
+        fillOpacity: 1,
+        bubblingMouseEvents: false
+      }).addTo(editLayer);
+      if (isEndpoint) {
+        m.bindTooltip(isStartPt ? 'Titik Awal (Terkunci)' : 'Titik Tujuan (Terkunci)', { direction: 'top' });
+        return;
+      }
+      m.on('mousedown', (ev) => {
+        L.DomEvent.stop(ev);
+        map.dragging.disable();
+        const onMove = (moveEv) => {
+          editableRouteCoords[idx] = [moveEv.latlng.lat, moveEv.latlng.lng];
+          renderEditableRoute();
+        };
+        const cleanup = () => {
+          map.dragging.enable();
+          map.off('mousemove', onMove);
+          map.off('mouseup', cleanup);
+          window.removeEventListener('mouseup', cleanup);
+          window.removeEventListener('blur', cleanup);
+        };
+        map.on('mousemove', onMove);
+        map.on('mouseup', cleanup);
+        window.addEventListener('mouseup', cleanup, { once: true });
+        window.addEventListener('blur', cleanup, { once: true });
+      });
+      m.bindTooltip('Klik kanan untuk hapus titik', { direction: 'top' });
+      m.on('contextmenu', (ev) => { L.DomEvent.stop(ev); editableRouteCoords.splice(idx, 1); renderEditableRoute(); showToast('Titik dihapus'); });
+    });
+  }
+
+  function saveActiveRouteEdit() {
+    if (simGpsEnabled) syncStartSelectWithSimGps();
+    const startSelVal = document.getElementById('start-select').value;
+    if (!simGpsEnabled && !liveGpsActive && startSelVal && !startSelVal.startsWith('__')) {
+      const pickedStart = state.pois.find(p => p.id === startSelVal);
+      if (pickedStart) simGpsCoord = [pickedStart.lat, pickedStart.lng];
+    }
+    const startPoi = startSelVal === '__live_gps__' && liveGpsCoord
+      ? { id: '__live_gps__', name: 'Lokasi Saya (GPS Asli)', lat: liveGpsCoord[0], lng: liveGpsCoord[1] }
+      : (startSelVal === '__sim_gps__'
+        ? { id: '__sim_gps__', name: 'Lokasi Saya (Titik Dipilih)', lat: simGpsCoord[0], lng: simGpsCoord[1] }
+        : state.pois.find(p => p.id === startSelVal));
+    const { startCoord: lockedStart, endCoord: lockedEnd } = getRouteStartEndCoords();
+    if (lockedStart && editableRouteCoords.length > 0) editableRouteCoords[0] = [...lockedStart];
+    else if (startPoi && editableRouteCoords.length > 0) editableRouteCoords[0] = [startPoi.lat, startPoi.lng];
+    if (lockedEnd && editableRouteCoords.length > 1) editableRouteCoords[editableRouteCoords.length - 1] = [...lockedEnd];
+    const key = `${document.getElementById('start-select').value}__${document.getElementById('end-select').value}`;
+    state.overrides[key] = applyStartEndAnchors(editableRouteCoords, lockedStart, lockedEnd);
+    saveState(); cancelActiveRouteEdit(); renderLists(); calculateAndDraw();
+    showToast('Perubahan rute disimpan');
+  }
+
+  function cancelActiveRouteEdit() {
+    mode = 'none'; editableRouteCoords = []; editLayer.clearLayers();
+    document.getElementById('btn-edit-active').style.display = 'block';
+    document.getElementById('btn-add-route-pt').style.display = 'none';
+    document.getElementById('btn-add-route-pt').classList.remove('btn-active');
+    document.getElementById('btn-save-edit').style.display = 'none';
+    document.getElementById('btn-cancel-edit').style.display = 'none';
+  }
+
+  let draftRoadCoords = [];
+  function syncRoadDrawActions() {
+    const box = document.getElementById('road-draw-actions');
+    if (box) box.style.display = (mode === 'add-road') ? 'grid' : 'none';
+  }
+  function saveDrawnRoad() {
+    if (draftRoadCoords.length < 2) return showToast('Klik minimal 2 titik di peta untuk menyimpan ruas jalan');
+    const snappedCoords = draftRoadCoords.map(pt => findSnapTarget(pt, null, 18).coord);
+    const newRoadId = 'custom_' + Date.now();
+    const roadNum = state.roads.length + 1;
+    state.roads.push({
+      id: newRoadId,
+      name: `Ruas KML ${roadNum}`,
+      restricted: false,
+      manualClosed: false,
+      useSchedule: false,
+      coords: snappedCoords
+    });
+    draftRoadCoords = [];
+    pendingRoadStart = null;
+    mode = 'none';
+    draftLayer.clearLayers();
+    syncRoadDrawActions();
+    ['add-road', 'del-road'].forEach(k => { const el = document.getElementById('btn-' + k); if (el) el.classList.remove('btn-active'); });
+    saveState();
+    renderLists();
+    renderMapLayers();
+    if (roadSnapMode) { selectedRoadIdForSnap = newRoadId; renderRoadHandles(); }
+    const sVal = document.getElementById('start-select').value;
+    const eVal = document.getElementById('end-select').value;
+    if ((sVal && eVal) || liveGpsActive || simGpsEnabled) calculateAndDraw(false);
+    showToast(`Ruas jalan (${snappedCoords.length} titik) disimpan untuk seluruh rute`);
+  }
+  function toggleMode(m) {
+    mode = mode === m ? 'none' : m;
+    pendingRoadStart = null;
+    draftRoadCoords = [];
+    draftLayer.clearLayers();
+    syncRoadDrawActions();
+    ['add-road', 'del-road'].forEach(k => { const el = document.getElementById('btn-' + k); if (el) el.classList.toggle('btn-active', mode === k); });
+    if (mode === 'add-road') {
+      showToast('Klik titik-titik ruas jalan di peta, lalu klik "Simpan Ruas Jalan"');
+    } else {
+      showToast(mode === 'none' ? 'Mode edit dimatikan' : `Mode ${m} aktif`);
+    }
+  }
+
+
+  function getRouteStartEndCoords() {
+    const startSelVal = (document.getElementById('start-select') || {}).value || '';
+    const endSelVal = (document.getElementById('end-select') || {}).value || '';
+    let startCoord = null;
+    if (liveGpsActive && liveGpsCoord) {
+      startCoord = [...liveGpsCoord];
+    } else if (startSelVal === '__live_gps__' && liveGpsCoord) {
+      startCoord = [...liveGpsCoord];
+    } else if (startSelVal === '__sim_gps__' && simGpsCoord) {
+      startCoord = [...simGpsCoord];
+    } else if (simGpsEnabled && simGpsCoord) {
+      startCoord = [...simGpsCoord];
+    } else if (startSelVal) {
+      const sp = state.pois.find(p => p.id === startSelVal);
+      if (sp) startCoord = [sp.lat, sp.lng];
+    }
+    let endCoord = null;
+    if (endSelVal) {
+      const ep = state.pois.find(p => p.id === endSelVal);
+      if (ep) endCoord = [ep.lat, ep.lng];
+    }
+    return { startCoord, endCoord };
+  }
+
+  function applyStartEndAnchors(coords, startCoord, endCoord) {
+    if (!Array.isArray(coords) || coords.length === 0) return coords;
+    const out = coords.map(c => [...c]);
+    if (startCoord && startCoord.length === 2) {
+      if (out.length === 1) out.push([...startCoord]);
+      if (distM(out[0], startCoord) <= 0.05) out[0] = [...startCoord];
+      else out.unshift([...startCoord]);
+    }
+    if (endCoord && endCoord.length === 2) {
+      if (out.length === 1) out.push([...endCoord]);
+      if (distM(out[out.length - 1], endCoord) <= 0.05) out[out.length - 1] = [...endCoord];
+      else out.push([...endCoord]);
+    }
+    return out;
+  }
+
+  function renderDraftOverridePreview() {
+    draftLayer.clearLayers();
+    const { startCoord, endCoord } = getRouteStartEndCoords();
+    const previewPts = [];
+    if (startCoord) previewPts.push(startCoord);
+    draftPoints.forEach(p => previewPts.push(p));
+    if (endCoord) previewPts.push(endCoord);
+
+    if (previewPts.length >= 2) {
+      L.polyline(previewPts, { color: '#dc2626', weight: 4.5, dashArray: '6,6' }).addTo(draftLayer);
+    }
+    if (startCoord) {
+      L.circleMarker(startCoord, { radius: 8, color: '#ffffff', weight: 2.5, fillColor: '#2563eb', fillOpacity: 1 })
+        .bindTooltip('Titik Awal (Terkunci)', { permanent: true, direction: 'top', offset: [0, -8] }).addTo(draftLayer);
+    }
+    draftPoints.forEach((p, idx) => {
+      const m = L.circleMarker(p, { radius: 6, color: '#991b1b', weight: 2, fillColor: '#fde047', fillOpacity: 1 })
+        .bindTooltip(`Belokan ${idx + 1} (klik kanan hapus)`, { direction: 'top' }).addTo(draftLayer);
+      m.on('contextmenu', (ev) => {
+        L.DomEvent.stop(ev);
+        draftPoints.splice(idx, 1);
+        renderDraftOverridePreview();
+      });
+    });
+    if (endCoord) {
+      L.circleMarker(endCoord, { radius: 8, color: '#ffffff', weight: 2.5, fillColor: '#b91c1c', fillOpacity: 1 })
+        .bindTooltip('Titik Tujuan (Terkunci)', { permanent: true, direction: 'top', offset: [0, -8] }).addTo(draftLayer);
+    }
+  }
+
+  function startOverrideDrawing() {
+    const { startCoord, endCoord } = getRouteStartEndCoords();
+    if (!startCoord || !endCoord) {
+      return showToast('Pilih Titik Awal dan Titik Tujuan dulu sebelum menggambar rute');
+    }
+    mode = 'draw-override'; draftPoints = []; draftLayer.clearLayers();
+    document.getElementById('btn-draw-override').style.display = 'none';
+    document.getElementById('btn-finish-override').style.display = 'block';
+    document.getElementById('btn-cancel-override').style.display = 'block';
+    renderDraftOverridePreview();
+    showToast('Titik awal & tujuan dikunci — klik titik belokan di peta (0+ titik boleh)');
+  }
+
+  function finishOverrideDrawing() {
+    const { startCoord, endCoord } = getRouteStartEndCoords();
+    if (!startCoord || !endCoord) return showToast('Pilih Titik Awal dan Titik Tujuan dulu');
+    const combined = [];
+    combined.push([...startCoord]);
+    draftPoints.forEach(p => {
+      if (distM(combined[combined.length - 1], p) > 0.5) combined.push([...p]);
+    });
+    if (distM(combined[combined.length - 1], endCoord) > 0.5) combined.push([...endCoord]);
+    const key = `${document.getElementById('start-select').value}__${document.getElementById('end-select').value}`;
+    state.overrides[key] = combined;
+    saveState(); cancelOverrideDrawing(); renderLists(); calculateAndDraw(false);
+    showToast('Rute baru disimpan (awal & tujuan terkunci)');
+  }
+
+  function cancelOverrideDrawing() {
+    mode = 'none'; draftPoints = []; draftLayer.clearLayers();
+    document.getElementById('btn-draw-override').style.display = 'block';
+    document.getElementById('btn-finish-override').style.display = 'none';
+    document.getElementById('btn-cancel-override').style.display = 'none';
+  }
+
+  function clearCurrentOverride() {
+    const key = `${document.getElementById('start-select').value}__${document.getElementById('end-select').value}`;
+    delete state.overrides[key]; saveState(); renderLists(); calculateAndDraw();
+    showToast('Override pasangan ini dihapus');
+  }
+
+  function startZoneDrawing() {
+    mode = 'draw-zone'; draftPoints = []; draftLayer.clearLayers();
+    document.getElementById('btn-draw-zone').style.display = 'none';
+    document.getElementById('btn-save-zone').style.display = 'block';
+    document.getElementById('btn-cancel-zone').style.display = 'block';
+    showToast('Klik minimal 3 titik di peta untuk membentuk zona');
+  }
+
+  function saveDrawnZone() {
+    if (draftPoints.length < 3) return showToast('Klik minimal 3 titik untuk membuat zona');
+    const name = (document.getElementById('zone-name').value || 'Zona Custom').trim();
+    const color = document.getElementById('zone-color').value;
+    const blockRoute = document.getElementById('zone-block-route').checked;
+    state.zones.push({ id: 'z_' + Date.now(), label: name, color, blockRoute, coords: draftPoints.map(p => [...p]) });
+    saveState(); document.getElementById('zone-name').value = '';
+    cancelZoneDrawing(); renderLists(); calculateAndDraw();
+    showToast(`Zona "${name}" disimpan`);
+  }
+
+  function cancelZoneDrawing() {
+    mode = 'none'; draftPoints = []; draftLayer.clearLayers();
+    document.getElementById('btn-draw-zone').style.display = 'block';
+    document.getElementById('btn-save-zone').style.display = 'none';
+    document.getElementById('btn-cancel-zone').style.display = 'none';
+  }
+
+  map.on('click', (e) => {
+    const pt = [e.latlng.lat, e.latlng.lng];
+    // Cegah aksi edit/GPS otomatis jika belum memilih mode edit yang dimaksud
+    if (mode === 'none' && !simGpsPickMode && !editScheduleMode && !roadSnapMode) {
+      return;
+    }
+    if (simGpsPickMode) {
+      simGpsEnabled = true;
+      simGpsCoord = [...pt];
+      simGpsPickMode = false;
+      simGpsAwaitingTap = false;
+      const chk = document.getElementById('chk-sim-gps');
+      if (chk) chk.checked = true;
+      const btn = document.getElementById('btn-pick-sim-gps');
+      if (btn) { btn.style.display = 'block'; btn.classList.remove('btn-active'); }
+      syncStartSelectWithSimGps();
+      syncSimStatusText();
+      updateSimGpsMarker();
+      updateTapPickBanner();
+      calculateAndDraw(false);
+      buildWalkSamples();
+      walkIdx = 0;
+      if (walkMarker) { walkMarker.setLatLng(pt); }
+      else {
+        walkMarker = L.circleMarker(pt, {
+          radius: 9, color: '#ffffff', weight: 3, fillColor: '#dc2626', fillOpacity: 1, zIndexOffset: 990
+        }).addTo(map);
+      }
+      const statusEl2 = document.getElementById('walk-sim-status');
+      const guideEl2 = document.getElementById('walk-sim-guide');
+      if (statusEl2) { statusEl2.textContent = `Dalam Pabrik (1/${Math.max(1, walkRouteSamples.length)})`; statusEl2.style.color = '#86efac'; }
+      if (guideEl2) guideEl2.textContent = 'Titik awal Titik Lokasi Anda diset — tekan Maju / →';
+      showToast('Titik awal Titik Lokasi Anda diset & rute diperbarui');
+      return;
+    }
+    if (mode === 'add-route-pt' && editableRouteCoords.length >= 2) {
+      let bestIdx = editableRouteCoords.length, bestDist = Infinity;
+      for (let i = 0; i < editableRouteCoords.length - 1; i++) {
+        const mid = [(editableRouteCoords[i][0] + editableRouteCoords[i + 1][0]) / 2, (editableRouteCoords[i][1] + editableRouteCoords[i + 1][1]) / 2];
+        const d = map.distance(pt, mid);
+        if (d < bestDist) { bestDist = d; bestIdx = i + 1; }
+      }
+      editableRouteCoords.splice(bestIdx, 0, pt);
+      renderEditableRoute();
+      showToast(`Titik rute ditambahkan (total ${editableRouteCoords.length} titik)`);
+    } else if (mode === 'pick-poi') {
+      newPoiCoord = pt; draftLayer.clearLayers();
+      L.circleMarker(pt, { radius: 7, color: '#fff', weight: 2, fillColor: newPoiColor, fillOpacity: 1 }).addTo(draftLayer);
+      document.getElementById('poi-coord-hint').textContent = `Koordinat: ${pt[0].toFixed(6)}, ${pt[1].toFixed(6)}`;
+    } else if (mode === 'draw-override') {
+      draftPoints.push(pt);
+      renderDraftOverridePreview();
+    } else if (mode === 'draw-zone') {
+      draftPoints.push(pt); draftLayer.clearLayers();
+      const color = document.getElementById('zone-color').value;
+      if (draftPoints.length >= 3) L.polygon(draftPoints, { color, fillColor: color, fillOpacity: 0.25 }).addTo(draftLayer);
+      else L.polyline(draftPoints, { color, weight: 3, dashArray: '5,5' }).addTo(draftLayer);
+      draftPoints.forEach(p => L.circleMarker(p, { radius: 5, color, fillColor: '#fff', fillOpacity: 1 }).addTo(draftLayer));
+    } else if (mode === 'add-road') {
+      const snapPt = findSnapTarget(pt, null, 18).coord;
+      draftRoadCoords.push(snapPt);
+      pendingRoadStart = snapPt;
+      draftLayer.clearLayers();
+      if (draftRoadCoords.length >= 2) {
+        L.polyline(draftRoadCoords, { color: '#38bdf8', weight: 5, opacity: 0.95 }).addTo(draftLayer);
+      }
+      draftRoadCoords.forEach((p, idx) => {
+        L.circleMarker(p, {
+          radius: idx === 0 ? 7 : 5.5,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: idx === 0 ? '#22c55e' : '#38bdf8',
+          fillOpacity: 1
+        }).addTo(draftLayer);
+      });
+      syncRoadDrawActions();
+      showToast(`Titik ke-${draftRoadCoords.length} ditambah — klik lagi atau tekan "Simpan Ruas Jalan"`);
+    }
+  });
+
+  let roadThreadLine = null;
+  map.on('mousemove', (e) => {
+    if (mode !== 'add-road' || !pendingRoadStart) {
+      if (roadThreadLine) { map.removeLayer(roadThreadLine); roadThreadLine = null; }
+      return;
+    }
+    const cur = [e.latlng.lat, e.latlng.lng];
+    if (!roadThreadLine) {
+      roadThreadLine = L.polyline([pendingRoadStart, cur], {
+        color: '#e0f2fe', weight: 2.2, opacity: 0.95, dashArray: '4,5', interactive: false
+      }).addTo(map);
+    } else {
+      roadThreadLine.setLatLngs([pendingRoadStart, cur]);
+    }
+  });
+
+  function resetAllCustom() {
+    localStorage.removeItem(STORAGE_KEY);
+    state = loadState(); state.overrides = {};
+
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    document.getElementById('app').classList.add('sidebar-collapsed');
+    updateSidebarToggleIcon(true);
+  }
+  initialEmptySelection = true;
+  simGpsEnabled = false;
+  if (simGpsMarker) { map.removeLayer(simGpsMarker); simGpsMarker = null; }
+  if (gpsConeMarker) { map.removeLayer(gpsConeMarker); gpsConeMarker = null; }
+  if (walkMarker) { map.removeLayer(walkMarker); walkMarker = null; }
+  walkRouteSamples = [];
+  walkIdx = 0;
+  currentRouteCoords = [];
+  routeLayer.clearLayers();
+  routeTraveledLayer.clearLayers();
+  const sumEl = document.getElementById('route-summary');
+  if (sumEl) { sumEl.style.display = 'none'; sumEl.innerHTML = ''; }
+  const stepsEl = document.getElementById('route-steps');
+  if (stepsEl) stepsEl.innerHTML = '';
+  populateSelects('', ''); renderLists(); renderMapLayers();
+    showToast('Semua data dikembalikan ke KML awal');
+  }
+
+  let initialEmptySelection = true;
+
+  function populateSelects(startDef = '', endDef = '') {
+    const s = document.getElementById('start-select'), e = document.getElementById('end-select');
+    const curS = (s.value !== undefined && s.value !== '') ? s.value : startDef;
+    const curE = (e.value !== undefined && e.value !== '') ? e.value : endDef;
+    s.innerHTML = ''; e.innerHTML = '';
+    s.add(new Option('-- Pilih atau tekan titik awal di peta --', ''));
+    e.add(new Option('-- Pilih atau tekan titik tujuan di peta --', ''));
+    for (const p of state.pois) { s.add(new Option(p.name, p.id)); e.add(new Option(p.name, p.id)); }
+    if (curS && (curS === '__sim_gps__' || curS === '__live_gps__' || state.pois.some(p => p.id === curS))) {
+      s.value = curS;
+    } else {
+      s.value = '';
+    }
+    if (curE && state.pois.some(p => p.id === curE)) {
+      e.value = curE;
+    } else {
+      e.value = '';
+    }
+  }
+
+  function poiName(id) { return (state.pois.find(p => p.id === id) || {}).name || id; }
+  document.addEventListener('DOMContentLoaded', () => {
+    const s = document.getElementById('start-select');
+    const e = document.getElementById('end-select');
+    if (s) s.addEventListener('change', () => { tapPickStep = 0; tapPickTempStart = null; updateTapPickBanner(); });
+    if (e) e.addEventListener('change', () => { tapPickStep = 0; tapPickTempStart = null; updateTapPickBanner(); });
+  });
+
+
+  function parseTimeToMin(hhmm) {
+    if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return null;
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function isRoadClosedNow(road) {
+    if (!road) return false;
+    if (road.manualClosed === true || road.closed === true) return true;
+    if (road.manualClosed === false && !road.useSchedule) return false;
+    if (road.useSchedule) {
+      const openM = parseTimeToMin(road.openTime || '00:00');
+      const closeM = parseTimeToMin(road.closeTime || '23:59');
+      if (openM !== null && closeM !== null) {
+        const now = new Date();
+        const curM = now.getHours() * 60 + now.getMinutes();
+        let isOpen;
+        if (openM <= closeM) {
+          isOpen = curM >= openM && curM <= closeM;
+        } else {
+          isOpen = curM >= openM || curM <= closeM;
+        }
+        return !isOpen;
+      }
+    }
+    return Boolean(road.restricted);
+  }
+
+  let skipInitialRoadFocus = true;
+  function populateRoadScheduleSelect(doFocus = false) {
+    const sel = document.getElementById('road-sched-select');
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = '';
+    state.roads.forEach(r => {
+      const closed = isRoadClosedNow(r);
+      const label = `${r.name} [${closed ? 'TUTUP' : 'BUKA'}]`;
+      sel.add(new Option(label, r.id));
+    });
+    if (prev && state.roads.some(r => r.id === prev)) sel.value = prev;
+    const r = state.roads.find(x => x.id === sel.value) || state.roads[0];
+    if (!r) return;
+    document.getElementById('road-open-time').value = r.openTime || '00:00';
+    document.getElementById('road-close-time').value = r.closeTime || '23:59';
+    document.getElementById('road-use-schedule').checked = !!r.useSchedule;
+    if (doFocus && !skipInitialRoadFocus) {
+      focusRoadById(r.id);
+    }
+  }
+
+  let selectedRoadHighlight = null;
+  function clearRoadHighlight() {
+    if (selectedRoadHighlight) {
+      map.removeLayer(selectedRoadHighlight);
+      selectedRoadHighlight = null;
+    }
+  }
+  function focusRoadById(roadId) {
+    const r = state.roads.find(x => x.id === roadId);
+    if (!r || !r.coords || !r.coords.length) return;
+    clearRoadHighlight();
+    selectedRoadHighlight = L.polyline(r.coords, {
+      color: '#facc15',
+      weight: 9,
+      opacity: 0.95,
+      lineCap: 'round',
+      lineJoin: 'round',
+      interactive: false
+    }).addTo(map);
+    const bounds = L.latLngBounds(r.coords);
+    map.fitBounds(bounds.pad(0.65), { maxZoom: 19 });
+    showToast(`Fokus ke ${r.name}`);
+  }
+
+  function toggleEditScheduleMode() {
+    editScheduleMode = !editScheduleMode;
+    const btn = document.getElementById('btn-edit-schedule');
+    const card = document.getElementById('road-schedule-card');
+    if (btn) btn.classList.toggle('btn-active', editScheduleMode);
+    if (card) card.style.display = editScheduleMode ? 'block' : 'none';
+    renderMapLayers();
+    if (editScheduleMode) {
+      switchTab('route');
+      showToast('Mode Edit Jadwal Jalan aktif — klik ruas jalan di peta untuk Buka/Tutup');
+    } else {
+      clearRoadHighlight();
+      showToast('Mode Edit Jadwal Jalan dimatikan');
+    }
+  }
+
+  function openRoadToggleChoice(road, latlng) {
+    switchTab('route');
+    editScheduleMode = true;
+    const btn = document.getElementById('btn-edit-schedule');
+    const card = document.getElementById('road-schedule-card');
+    if (btn) btn.classList.add('btn-active');
+    if (card) card.style.display = 'block';
+    const sel = document.getElementById('road-sched-select');
+    if (sel) { sel.value = road.id; loadSelectedRoadSchedule(); }
+    focusRoadById(road.id);
+    const closed = isRoadClosedNow(road);
+    showToast(`${road.name} dipilih (${closed ? 'TUTUP' : 'BUKA'}) — gunakan tombol Buka/Tutup di panel`);
+  }
+
+  function loadSelectedRoadSchedule() {
+    const sel = document.getElementById('road-sched-select');
+    if (!sel || !state.roads.length) return;
+    const r = state.roads.find(x => x.id === sel.value) || state.roads[0];
+    if (!r) return;
+    if (r.id === 'r22' && r.openTime === undefined) {
+      r.openTime = '18:00';
+      r.closeTime = '05:00';
+    }
+    document.getElementById('road-open-time').value = r.openTime || '00:00';
+    document.getElementById('road-close-time').value = r.closeTime || '23:59';
+    document.getElementById('road-use-schedule').checked = !!r.useSchedule;
+    focusRoadById(r.id);
+  }
+
+  function setRoadManualStatus(closed) {
+    const sel = document.getElementById('road-sched-select');
+    const r = state.roads.find(x => x.id === sel.value);
+    if (!r) return;
+    r.manualClosed = closed;
+    r.closed = closed;
+    r.restricted = closed;
+    r.useSchedule = false;
+    saveState();
+    clearRoadHighlight();
+    renderLists();
+    calculateAndDraw(true);
+    if (currentRouteCoords.length >= 2 || routeLayer.getLayers().length > 0) calculateAndDraw(false);
+    showToast(`${r.name} ${closed ? 'DITUTUP' : 'DIBUKA'} sekarang`);
+  }
+
+  function saveRoadSchedule() {
+    const sel = document.getElementById('road-sched-select');
+    const r = state.roads.find(x => x.id === sel.value);
+    if (!r) return;
+    r.openTime = document.getElementById('road-open-time').value || '00:00';
+    r.closeTime = document.getElementById('road-close-time').value || '23:59';
+    r.useSchedule = document.getElementById('road-use-schedule').checked;
+    r.manualClosed = null;
+    r.closed = null;
+    r.restricted = isRoadClosedNow(r);
+    saveState();
+    clearRoadHighlight();
+    renderLists();
+    renderMapLayers();
+    if (currentRouteCoords.length >= 2 || routeLayer.getLayers().length > 0) calculateAndDraw(false);
+    showToast(`Jadwal ${r.name} (${r.openTime}–${r.closeTime}) disimpan`);
+  }
+
+
+  let roadUndoStack = [];
+
+  function deleteRoadById(roadId) {
+    const idx = state.roads.findIndex(x => x.id === roadId);
+    if (idx === -1) return;
+    const removed = state.roads[idx];
+    roadUndoStack.push({ road: JSON.parse(JSON.stringify(removed)), index: idx });
+    state.roads.splice(idx, 1);
+    saveState();
+    clearRoadHighlight();
+    renderLists();
+    renderMapLayers();
+    if (currentRouteCoords.length >= 2 || routeLayer.getLayers().length > 0) calculateAndDraw(false);
+    showToast(`"${removed.name}" dihapus — klik Batal Hapus untuk mengembalikan`);
+  }
+
+  function undoDeleteRoad() {
+    if (!roadUndoStack.length) return showToast('Tidak ada penghapusan jalan untuk dibatalkan');
+    const last = roadUndoStack.pop();
+    const safeIdx = Math.max(0, Math.min(state.roads.length, last.index));
+    state.roads.splice(safeIdx, 0, last.road);
+    saveState();
+    renderLists();
+    renderMapLayers();
+    if (currentRouteCoords.length >= 2 || routeLayer.getLayers().length > 0) calculateAndDraw(false);
+    showToast(`Penghapusan "${last.road.name}" dibatalkan`);
+  }
+
+  function cancelPendingRoadDraw() {
+    let changed = false;
+    if (pendingRoadStart || draftRoadCoords.length) {
+      pendingRoadStart = null;
+      draftRoadCoords = [];
+      changed = true;
+    }
+    syncRoadDrawActions();
+    if (typeof roadThreadLine !== 'undefined' && roadThreadLine) {
+      map.removeLayer(roadThreadLine);
+      roadThreadLine = null;
+      changed = true;
+    }
+    if (mode === 'add-road' || mode === 'del-road') {
+      mode = 'none';
+      ['add-road', 'del-road'].forEach(k => {
+        const el = document.getElementById('btn-' + k);
+        if (el) el.classList.remove('btn-active');
+      });
+      changed = true;
+    }
+    draftLayer.clearLayers();
+    if (changed) showToast('Gambar/edit jalan dibatalkan');
+    return changed;
+  }
+
+  let roadSnapMode = false;
+  let roadInsertMidMode = false;
+  let roadMagnetEnabled = true;
+  let selectedRoadIdForSnap = null;
+  let roadSnapIndicator = null;
+
+  function toggleRoadEndpointSnapMode() {
+    roadSnapMode = !roadSnapMode;
+    roadInsertMidMode = false;
+    const btn = document.getElementById('btn-snap-road');
+    const bar = document.getElementById('road-snap-toolbar');
+    const btnMid = document.getElementById('btn-road-insert-mid');
+    if (btn) btn.classList.toggle('btn-active', roadSnapMode);
+    if (bar) bar.style.display = roadSnapMode ? 'block' : 'none';
+    if (btnMid) btnMid.classList.remove('btn-active');
+    if (roadSnapMode) {
+      mode = 'none';
+      if (!selectedRoadIdForSnap && state.roads.length) {
+        selectedRoadIdForSnap = state.roads[0].id;
+      }
+      renderRoadHandles();
+      showToast('Mode Tarik & Pasang aktif — klik jalan lalu tarik titik ujungnya');
+    } else {
+      exitRoadEndpointSnapMode();
+    }
+  }
+
+  function exitRoadEndpointSnapMode() {
+    roadSnapMode = false;
+    roadInsertMidMode = false;
+    selectedRoadIdForSnap = null;
+    roadHandleLayer.clearLayers();
+    clearRoadHighlight();
+    if (roadSnapIndicator) { map.removeLayer(roadSnapIndicator); roadSnapIndicator = null; }
+    const btn = document.getElementById('btn-snap-road');
+    const bar = document.getElementById('road-snap-toolbar');
+    if (btn) btn.classList.remove('btn-active');
+    if (bar) bar.style.display = 'none';
+  }
+
+  function toggleRoadInsertMidMode() {
+    if (!roadSnapMode) return;
+    roadInsertMidMode = !roadInsertMidMode;
+    const btnMid = document.getElementById('btn-road-insert-mid');
+    if (btnMid) btnMid.classList.toggle('btn-active', roadInsertMidMode);
+    showToast(roadInsertMidMode ? 'Klik ruas jalan terpilih untuk menyisipkan titik baru' : 'Mode sisip titik dimatikan');
+  }
+
+  function toggleRoadMagnet() {
+    roadMagnetEnabled = !roadMagnetEnabled;
+    const btn = document.getElementById('btn-road-magnet-toggle');
+    if (btn) btn.textContent = `Magnet: ${roadMagnetEnabled ? 'ON' : 'OFF'}`;
+    showToast(roadMagnetEnabled ? 'Magnet snap ke ujung jalan & POI aktif' : 'Magnet snap dimatikan');
+  }
+
+  function findSnapTarget(latlngPt, excludeRoadId, thresholdMeters = 18) {
+    if (!roadMagnetEnabled) return { coord: [latlngPt[0], latlngPt[1]], snappedLabel: null };
+    let best = { coord: [latlngPt[0], latlngPt[1]], dist: thresholdMeters, snappedLabel: null };
+    // 1. Cek ujung/vertex semua ruas jalan lain
+    for (const r of state.roads) {
+      if (!r.coords || !r.coords.length) continue;
+      for (let i = 0; i < r.coords.length; i++) {
+        if (r.id === excludeRoadId && (i === 0 || i === r.coords.length - 1)) continue;
+        const c = r.coords[i];
+        const d = distM(latlngPt, c);
+        if (d <= best.dist) {
+          best = { coord: [c[0], c[1]], dist: d, snappedLabel: `Ujung ${r.name}` };
+        }
+      }
+    }
+    // 2. Cek titik POI
+    for (const p of state.pois) {
+      const c = [p.lat, p.lng];
+      const d = distM(latlngPt, c);
+      if (d <= best.dist) {
+        best = { coord: [c[0], c[1]], dist: d, snappedLabel: `POI ${p.name}` };
+      }
+    }
+    return best;
+  }
+
+  function renderRoadHandles() {
+    roadHandleLayer.clearLayers();
+    if (!roadSnapMode || !selectedRoadIdForSnap) return;
+    const road = state.roads.find(r => r.id === selectedRoadIdForSnap);
+    if (!road || !road.coords || road.coords.length < 2) return;
+
+    clearRoadHighlight();
+    selectedRoadHighlight = L.polyline(road.coords, {
+      color: '#f59e0b',
+      weight: 8,
+      opacity: 0.9,
+      dashArray: '7,5',
+      interactive: false
+    }).addTo(roadHandleLayer);
+
+    const infoEl = document.getElementById('road-snap-info');
+    if (infoEl) {
+      infoEl.textContent = `Dipilih: ${road.name} (${road.coords.length} titik). Tarik titik ujung ke jalan/POI lain.`;
+    }
+
+    // Jika mode sisip titik aktif, izinkan klik garis untuk menyisip vertex
+    const insertPoly = L.polyline(road.coords, {
+      color: '#ffffff',
+      weight: 16,
+      opacity: 0.001,
+      bubblingMouseEvents: false
+    }).addTo(roadHandleLayer);
+    insertPoly.on('click', (ev) => {
+      if (!roadInsertMidMode) return;
+      L.DomEvent.stop(ev);
+      const pt = [ev.latlng.lat, ev.latlng.lng];
+      let bestIdx = 1, bestD = Infinity;
+      for (let i = 0; i < road.coords.length - 1; i++) {
+        const mid = [(road.coords[i][0] + road.coords[i + 1][0]) / 2, (road.coords[i][1] + road.coords[i + 1][1]) / 2];
+        const d = distM(pt, mid);
+        if (d < bestD) { bestD = d; bestIdx = i + 1; }
+      }
+      road.coords.splice(bestIdx, 0, pt);
+      saveState();
+      renderMapLayers();
+      renderRoadHandles();
+      showToast('Titik belokan disisipkan ke ruas jalan');
+    });
+
+    // Hanya tampilkan 2 titik ujung (A & B) agar tidak ramai titik pojok/tengah
+    const endpoints = [
+      { pt: road.coords[0], idx: 0, label: 'Ujung A' },
+      { pt: road.coords[road.coords.length - 1], idx: road.coords.length - 1, label: 'Ujung B' }
+    ];
+    endpoints.forEach(({ pt, idx, label }) => {
+      const isEndpoint = true;
+      const marker = L.circleMarker(pt, {
+        radius: 9.5,
+        color: '#0f172a',
+        weight: 2.5,
+        fillColor: '#22d3ee',
+        fillOpacity: 1,
+        bubblingMouseEvents: false
+      }).addTo(roadHandleLayer);
+
+      marker.bindTooltip(
+        isEndpoint ? `Ujung ${idx === 0 ? 'A' : 'B'} — tarik untuk pasang ke jalan lain` : `Titik #${idx + 1} (klik kanan hapus)`,
+        { direction: 'top' }
+      );
+
+      marker.on('mousedown', (ev) => {
+        L.DomEvent.stop(ev);
+        map.dragging.disable();
+        const onMove = (moveEv) => {
+          const raw = [moveEv.latlng.lat, moveEv.latlng.lng];
+          const snap = findSnapTarget(raw, road.id, 18);
+          road.coords[idx] = snap.coord;
+          if (roadSnapIndicator) { map.removeLayer(roadSnapIndicator); roadSnapIndicator = null; }
+          if (snap.snappedLabel) {
+            roadSnapIndicator = L.circleMarker(snap.coord, {
+              radius: 15, color: '#10b981', weight: 3, fillColor: '#34d399', fillOpacity: 0.25, interactive: false
+            }).addTo(roadHandleLayer);
+            if (infoEl) infoEl.textContent = `Magnet nempel ke: ${snap.snappedLabel}`;
+          }
+          renderRoadHandles();
+        };
+        const cleanup = () => {
+          map.dragging.enable();
+          map.off('mousemove', onMove);
+          map.off('mouseup', cleanup);
+          window.removeEventListener('mouseup', cleanup);
+          window.removeEventListener('blur', cleanup);
+          if (roadSnapIndicator) { map.removeLayer(roadSnapIndicator); roadSnapIndicator = null; }
+          saveState();
+          renderLists();
+          renderMapLayers();
+          renderRoadHandles();
+          if (currentRouteCoords.length >= 2 || routeLayer.getLayers().length > 0) calculateAndDraw(false);
+          showToast(`Titik ${road.name} tersimpan`);
+        };
+        map.on('mousemove', onMove);
+        map.on('mouseup', cleanup);
+        window.addEventListener('mouseup', cleanup, { once: true });
+        window.addEventListener('blur', cleanup, { once: true });
+      });
+
+    });
+  }
+
+  function openRoadActionMenu(road, latlng) {
+    focusRoadById(road.id);
+    const popupHtml = `
+      <div style="font-size:12px;min-width:175px;">
+        <div style="font-weight:700;margin-bottom:6px;">${road.name}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" onclick="window.__deleteRoadFromPopup('${road.id}')" style="padding:4px 8px;border:1px solid #fecaca;border-radius:6px;background:#fee2e2;color:#991b1b;cursor:pointer;font-weight:600;">Hapus Ruas Jalan</button>
+          <button type="button" onclick="map.closePopup()" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;cursor:pointer;font-weight:600;">Batal</button>
+        </div>
+      </div>`;
+    L.popup({ offset: [0, -4] }).setLatLng(latlng).setContent(popupHtml).openOn(map);
+  }
+
+  window.__deleteRoadFromPopup = function(roadId) {
+    map.closePopup();
+    deleteRoadById(roadId);
+  };
+
+  window.__toggleRoadFromPopup = function(roadId, makeClosed) {
+    map.closePopup();
+    const r = state.roads.find(x => x.id === roadId);
+    if (!r) return;
+    r.manualClosed = makeClosed;
+    r.closed = makeClosed;
+    r.restricted = makeClosed;
+    r.useSchedule = false;
+    saveState();
+    renderLists();
+    renderMapLayers();
+    if (currentRouteCoords.length >= 2 || routeLayer.getLayers().length > 0) calculateAndDraw(false);
+    showToast(`${r.name} ${makeClosed ? 'DITUTUP' : 'DIBUKA'}`);
+  };
+
+  function renderLists() {
+    const zList = document.getElementById('zone-list');
+    zList.innerHTML = state.zones.length ? '' : '<div class="muted">Belum ada zona.</div>';
+    state.zones.forEach(z => {
+      const row = document.createElement('div'); row.className = 'item-row';
+      row.innerHTML = `<span><span class="pill" style="background:${z.color};">${z.label}</span>${z.blockRoute ? ' <small>(hindari)</small>' : ''}</span><button class="mini-btn del">Hapus</button>`;
+      row.querySelector('button').onclick = () => { state.zones = state.zones.filter(x => x.id !== z.id); saveState(); renderLists(); renderMapLayers(); calculateAndDraw(); };
+      zList.appendChild(row);
+    });
+
+    const oList = document.getElementById('override-list');
+    const keys = Object.keys(state.overrides);
+    oList.innerHTML = keys.length ? '' : '<div class="muted">Belum ada rute override.</div>';
+    keys.forEach(k => {
+      const [a, b] = k.split('__');
+      const row = document.createElement('div'); row.className = 'item-row';
+      row.innerHTML = `<span>${poiName(a)} → ${poiName(b)}</span><button class="mini-btn del">Hapus</button>`;
+      row.querySelector('button').onclick = () => { delete state.overrides[k]; saveState(); renderLists(); calculateAndDraw(); };
+      oList.appendChild(row);
+    });
+    populateRoadScheduleSelect();
+    renderPoiList();
+    const mList = document.getElementById('road-manage-list');
+    if (mList) {
+      mList.innerHTML = state.roads.length ? '' : '<div class="muted">Belum ada ruas jalan.</div>';
+      state.roads.forEach(r => {
+        const closed = isRoadClosedNow(r);
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <strong>${r.name}</strong> <small style="color:${closed ? '#dc2626' : '#16a34a'};">(${closed ? 'TUTUP' : 'BUKA'})</small>
+          </span>
+          <span style="display:flex;gap:4px;flex-shrink:0;">
+            <button type="button" class="mini-btn">Fokus</button>
+            <button type="button" class="mini-btn del">Hapus</button>
+          </span>`;
+        const [bFoc, bDel] = row.querySelectorAll('button');
+        bFoc.onclick = () => focusRoadById(r.id);
+        bDel.onclick = () => deleteRoadById(r.id);
+        mList.appendChild(row);
+      });
+    }
+    const rList = document.getElementById('road-schedule-list');
+    if (rList) {
+      rList.innerHTML = '';
+      state.roads.filter(r => r.useSchedule || r.manualClosed !== undefined || r.restricted).forEach(r => {
+        const closed = isRoadClosedNow(r);
+        const schedText = r.useSchedule ? `${r.openTime || '00:00'}–${r.closeTime || '23:59'}` : 'Manual';
+        const row = document.createElement('div'); row.className = 'item-row';
+        row.innerHTML = `<span><strong>${r.name}</strong> <small>(${schedText})</small></span><span style="display:flex;align-items:center;gap:4px;"><span class="pill" style="background:${closed ? '#dc2626' : '#16a34a'};">${closed ? 'TUTUP' : 'BUKA'}</span><button type="button" class="mini-btn">${closed ? 'Buka' : 'Tutup'}</button></span>`;
+        row.querySelector('button').onclick = () => {
+          document.getElementById('road-sched-select').value = r.id;
+          setRoadManualStatus(!closed);
+        };
+        rList.appendChild(row);
+      });
+    }
+  }
+
+  function renderMapLayers() {
+    zoneLayer.clearLayers(); roadLayer.clearLayers(); closedRoadLayer.clearLayers(); poiLayer.clearLayers();
+
+    state.zones.forEach(z => {
+      L.polygon(z.coords, { color: z.color, weight: 1.8, opacity: 0.85, fillColor: z.color, fillOpacity: 0.18 }).addTo(zoneLayer);
+      const center = L.polygon(z.coords).getBounds().getCenter();
+      L.marker(center, { interactive: false, icon: L.divIcon({ className: '', html: `<div class="zone-label" style="color:${z.color};">${z.label}</div>`, iconSize: [0, 0] }) }).addTo(zoneLayer);
+    });
+
+    // Render tiap ruas jalan tetap terpisah (bukan digabung jadi satu jalan),
+    // dengan halo/casing lembut & offset mikro di ruas paralel agar rapi tidak tumpang tindih.
+    const segCountMap = new Map();
+    function segKey(a, b) {
+      const k1 = `${a[0].toFixed(5)},${a[1].toFixed(5)}`;
+      const k2 = `${b[0].toFixed(5)},${b[1].toFixed(5)}`;
+      return k1 < k2 ? `${k1}|${k2}` : `${k2}|${k1}`;
+    }
+    function offsetCoordsMeters(coords, offsetMeters) {
+      if (!offsetMeters || coords.length < 2) return coords;
+      return coords.map((pt, idx) => {
+        const prev = coords[Math.max(0, idx - 1)];
+        const next = coords[Math.min(coords.length - 1, idx + 1)];
+        const dLat = next[0] - prev[0];
+        const dLng = (next[1] - prev[1]) * Math.cos(pt[0] * Math.PI / 180);
+        const len = Math.hypot(dLat, dLng) || 1;
+        // Normal tegak lurus
+        const nLat = -dLng / len;
+        const nLng = dLat / len;
+        const latShift = (offsetMeters / 111320) * nLat;
+        const lngShift = (offsetMeters / (111320 * Math.cos(pt[0] * Math.PI / 180))) * nLng;
+        return [pt[0] + latShift, pt[1] + lngShift];
+      });
+    }
+
+    state.roads.forEach((r, rIdx) => {
+      if (!r.coords || r.coords.length < 2) return;
+      const key = segKey(r.coords[0], r.coords[r.coords.length - 1]);
+      const seen = segCountMap.get(key) || 0;
+      segCountMap.set(key, seen + 1);
+      const offsetM = seen === 0 ? 0 : ((seen % 2 === 1 ? 1 : -1) * Math.ceil(seen / 2) * 1.6);
+      const drawCoords = offsetM ? offsetCoordsMeters(r.coords, offsetM) : r.coords;
+
+      const isClosed = isRoadClosedNow(r);
+      const schedInfo = r.useSchedule ? ` (${r.openTime || '00:00'}–${r.closeTime || '23:59'})` : '';
+      if (isClosed) {
+        L.polyline(drawCoords, { pane: 'closedRoadPane', color: '#450a0a', weight: 8, opacity: 0.45, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(closedRoadLayer);
+        const line = L.polyline(drawCoords, {
+          pane: 'closedRoadPane',
+          color: '#ef4444',
+          weight: 4.5,
+          opacity: 0.92,
+          dashArray: '9,6',
+          lineCap: 'round',
+          lineJoin: 'round',
+          interactive: (mode === 'del-road' || roadSnapMode || editScheduleMode)
+        }).addTo(closedRoadLayer);
+        line.bindTooltip(`${r.name} — TUTUP${schedInfo} (klik untuk opsi/hapus)`, { sticky: true });
+        line.on('click', ev => {
+          if (mode === 'del-road') {
+            L.DomEvent.stopPropagation(ev);
+            deleteRoadById(r.id);
+            return;
+          }
+          if (roadSnapMode) {
+            L.DomEvent.stopPropagation(ev);
+            selectedRoadIdForSnap = r.id;
+            renderRoadHandles();
+            showToast(`Edit titik ujung: ${r.name}`);
+            return;
+          }
+          if (editScheduleMode) {
+            L.DomEvent.stopPropagation(ev);
+            openRoadToggleChoice(r, ev.latlng);
+            return;
+          }
+          // Selain mode di atas, biarkan klik tembus ke peta / edit rute (tidak memunculkan popup hapus/batal jalan)
+        });
+      } else {
+        L.polyline(drawCoords, { color: '#0f172a', weight: 7.5, opacity: 0.24, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(roadLayer);
+        const line = L.polyline(drawCoords, {
+          color: '#e0f2fe',
+          weight: 4.2,
+          opacity: 0.46,
+          lineCap: 'round',
+          lineJoin: 'round',
+          interactive: (mode === 'del-road' || roadSnapMode || editScheduleMode)
+        }).addTo(roadLayer);
+        line.bindTooltip(`${r.name} — BUKA${schedInfo}`, { sticky: true });
+        line.on('click', ev => {
+          if (mode === 'del-road') {
+            L.DomEvent.stopPropagation(ev);
+            deleteRoadById(r.id);
+            return;
+          }
+          if (roadSnapMode) {
+            L.DomEvent.stopPropagation(ev);
+            selectedRoadIdForSnap = r.id;
+            renderRoadHandles();
+            showToast(`Edit titik ujung: ${r.name}`);
+            return;
+          }
+          if (editScheduleMode) {
+            L.DomEvent.stopPropagation(ev);
+            openRoadToggleChoice(r, ev.latlng);
+            return;
+          }
+          // Selain mode di atas, biarkan klik tembus ke peta / edit rute (tidak memunculkan popup hapus/batal jalan)
+        });
+      }
+    });
+
+    const startId = liveGpsActive ? '__live_gps__' : (simGpsEnabled ? '__sim_gps__' : document.getElementById('start-select').value), endId = document.getElementById('end-select').value;
+    state.pois.forEach(p => {
+      const isStart = p.id === startId, isEnd = p.id === endId;
+      const def = ICON_DEFS[p.type] || ICON_DEFS.office;
+      const bg = isStart ? '#2563eb' : isEnd ? '#b91c1c' : (p.color || def.color);
+      const m = L.marker([p.lat, p.lng], {
+        zIndexOffset: isStart || isEnd ? 500 : 100,
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="modern-poi ${isStart ? 'start' : isEnd ? 'end' : ''}" style="background:${bg};"><svg viewBox="0 0 24 24">${def.svg}</svg></div>`,
+          iconSize: [0, 0]
+        })
+      }).addTo(poiLayer);
+      const showMiniLabel = (map.getZoom() >= 17) || isStart || isEnd;
+      if (showMiniLabel) {
+        const suffix = isStart ? ' • Awal' : (isEnd ? ' • Tujuan' : '');
+        L.marker([p.lat, p.lng], {
+          interactive: false,
+          zIndexOffset: isStart || isEnd ? 510 : 90,
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="poi-mini-label ${isStart || isEnd ? 'active-endpoint' : ''}">${p.name}${suffix}</div>`,
+            iconSize: [0, 0]
+          })
+        }).addTo(poiLayer);
+      }
+      m.bindTooltip(`${p.name}${isStart ? ' (Awal)' : isEnd ? ' (Tujuan)' : ''}`, { direction: 'top', offset: [0, -20] });
+      m.on('click', (ev) => {
+        if (mode === 'draw-override') {
+          L.DomEvent.stop(ev);
+          const pt = [p.lat, p.lng];
+          if (!draftPoints.length || distM(draftPoints[draftPoints.length - 1], pt) > 0.5) {
+            draftPoints.push(pt);
+            renderDraftOverridePreview();
+            showToast(`Titik "${p.name}" ditambahkan ke rute (belokan ke-${draftPoints.length})`);
+          }
+          return;
+        }
+        if (mode !== 'none' || editScheduleMode || roadSnapMode || simGpsPickMode) return;
+        L.DomEvent.stop(ev);
+        const startSel = document.getElementById('start-select');
+        const endSel = document.getElementById('end-select');
+        if (simGpsEnabled || liveGpsActive) {
+          endSel.value = p.id;
+          calculateAndDraw(false);
+          return;
+        }
+        if (!startSel.value || (startSel.value && endSel.value)) {
+          startSel.value = p.id;
+          endSel.value = '';
+          tapPickTempStart = p;
+          tapPickStep = 1;
+          renderMapLayers();
+          updateTapPickBanner();
+          showToast(`Titik Awal: ${p.name} — klik lokasi ke-2 untuk Tujuan`);
+        } else if (startSel.value && !endSel.value && startSel.value !== p.id) {
+          endSel.value = p.id;
+          tapPickStep = 2;
+          tapPickTempStart = null;
+          updateTapPickBanner();
+          calculateAndDraw(false);
+        }
+      });
+    });
+    updateTapPickBanner();
+  }
+
+  function distM(a, b) { return map.distance([a[0], a[1]], [b[0], b[1]]); }
+  function pointInPolygon(pt, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][1], yi = poly[i][0], xj = poly[j][1], yj = poly[j][0];
+      const intersect = ((yi > pt[0]) !== (yj > pt[0])) && (pt[1] < (xj - xi) * (pt[0] - yi) / ((yj - yi) || 1e-12) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+  function nearestPointOnSegment(p, a, b) {
+    const x = p[1], y = p[0], x1 = a[1], y1 = a[0], x2 = b[1], y2 = b[0];
+    const dx = x2 - x1, dy = y2 - y1, lenSq = dx * dx + dy * dy;
+    let t = lenSq === 0 ? 0 : ((x - x1) * dx + (y - y1) * dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    return [y1 + t * dy, x1 + t * dx];
+  }
+
+  function buildRoadGraph(allowRestricted, extraAnchors = []) {
+    const graphNodes = [], adj = [];
+    const blockedZones = state.zones.filter(z => z.blockRoute);
+
+    function findNodeIdx(coord, tol = 1.5) {
+      for (let i = 0; i < graphNodes.length; i++) {
+        if (distM(graphNodes[i], coord) <= tol) return i;
+      }
+      return -1;
+    }
+
+    function getOrCreateNode(coord, tol = 1.5) {
+      const existing = findNodeIdx(coord, tol);
+      if (existing !== -1) return existing;
+      graphNodes.push([coord[0], coord[1]]);
+      adj.push([]);
+      return graphNodes.length - 1;
+    }
+
+    function addEdge(u, v, w) {
+      if (u === v || u < 0 || v < 0) return;
+      const mid = [(graphNodes[u][0] + graphNodes[v][0]) / 2, (graphNodes[u][1] + graphNodes[v][1]) / 2];
+      const blocked = blockedZones.some(z => pointInPolygon(mid, z.coords));
+      const weight = blocked ? w * 50 : w;
+      adj[u].push({ to: v, w: weight });
+      adj[v].push({ to: u, w: weight });
+    }
+
+    const activeRoads = state.roads.filter(r => allowRestricted || !isRoadClosedNow(r));
+    const closedRoads = allowRestricted ? [] : state.roads.filter(r => isRoadClosedNow(r));
+
+    function segmentTouchesClosedRoad(a, b) {
+      if (!closedRoads.length) return false;
+      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      for (const cr of closedRoads) {
+        for (let k = 0; k < cr.coords.length - 1; k++) {
+          const ca = cr.coords[k], cb = cr.coords[k + 1];
+          const cmid = [(ca[0] + cb[0]) / 2, (ca[1] + cb[1]) / 2];
+          if (distM(mid, cmid) <= 18 || distToSegmentM(mid, ca, cb) <= 12 || distToSegmentM(cmid, a, b) <= 12) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // Collect all open road segments
+    const segments = [];
+    activeRoads.forEach(r => {
+      for (let i = 0; i < r.coords.length - 1; i++) {
+        const a = r.coords[i], b = r.coords[i + 1];
+        if (segmentTouchesClosedRoad(a, b)) continue;
+        segments.push({ a, b });
+      }
+    });
+
+    // Split each segment at nearby endpoints & extra anchors (e.g. snapped start/end points)
+    const splitPoints = [];
+    segments.forEach(seg => {
+      splitPoints.push(seg.a, seg.b);
+    });
+    extraAnchors.forEach(pt => {
+      if (pt) splitPoints.push(pt);
+    });
+
+    segments.forEach(seg => {
+      const pts = [seg.a, seg.b];
+      for (const sp of splitPoints) {
+        const proj = nearestPointOnSegment(sp, seg.a, seg.b);
+        const d = distM(sp, proj);
+        if (d <= 8 && distM(proj, seg.a) > 1.5 && distM(proj, seg.b) > 1.5) {
+          pts.push(proj);
+        }
+      }
+      // Sort projections along segment from seg.a to seg.b
+      pts.sort((p1, p2) => distM(seg.a, p1) - distM(seg.a, p2));
+      for (let i = 0; i < pts.length - 1; i++) {
+        const u = getOrCreateNode(pts[i], 2.0);
+        const v = getOrCreateNode(pts[i + 1], 2.0);
+        const w = distM(graphNodes[u], graphNodes[v]);
+        if (w > 0.5) addEdge(u, v, w);
+      }
+    });
+
+    // Hubungkan simpul berdekatan (<= 22m) agar ruas jalan baru & KML tersambung di seluruh area
+    for (let i = 0; i < graphNodes.length; i++) {
+      for (let j = i + 1; j < graphNodes.length; j++) {
+        const d = distM(graphNodes[i], graphNodes[j]);
+        if (d > 2.0 && d <= 22.0) {
+          addEdge(i, j, d);
+        }
+      }
+    }
+
+    return { graphNodes, adj, getOrCreateNode };
+  }
+
+  function buildRoadGraphWithOverrides(allowRestricted, extraAnchors = []) {
+    const { graphNodes, adj, getOrCreateNode } = buildRoadGraph(allowRestricted, extraAnchors);
+    const blockedZones = state.zones.filter(z => z.blockRoute);
+    const closedRoadsForOverride = allowRestricted ? [] : state.roads.filter(r => isRoadClosedNow(r));
+
+    Object.values(state.overrides || {}).forEach(coords => {
+      if (!Array.isArray(coords) || coords.length < 2) return;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const a = coords[i], b = coords[i + 1];
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const hitsClosed = closedRoadsForOverride.some(cr => {
+          for (let k = 0; k < cr.coords.length - 1; k++) {
+            const ca = cr.coords[k], cb = cr.coords[k + 1];
+            const cmid = [(ca[0] + cb[0]) / 2, (ca[1] + cb[1]) / 2];
+            if (distM(mid, cmid) <= 18 || distToSegmentM(mid, ca, cb) <= 12) return true;
+          }
+          return false;
+        });
+        if (!hitsClosed) {
+          const u = getOrCreateNode(a, 6);
+          const v = getOrCreateNode(b, 6);
+          const w = distM(graphNodes[u], graphNodes[v]) * 0.45;
+          if (u !== v) {
+            const blocked = blockedZones.some(z => pointInPolygon(mid, z.coords));
+            const weight = blocked ? w * 50 : w;
+            adj[u].push({ to: v, w: weight });
+            adj[v].push({ to: u, w: weight });
+          }
+        }
+      }
+    });
+    return { graphNodes, adj, getOrCreateNode };
+  }
+
+  function findNearestRoadPoint(pt) {
+    let bestPt = pt, bestD = Infinity;
+    for (const r of state.roads) {
+      for (let i = 0; i < r.coords.length - 1; i++) {
+        const cand = nearestPointOnSegment(pt, r.coords[i], r.coords[i + 1]);
+        const d = distM(pt, cand);
+        if (d < bestD) { bestD = d; bestPt = cand; }
+      }
+    }
+    return { point: bestPt, dist: bestD };
+  }
+
+  function findNearestRoadSegmentPoint(pt) {
+    let bestPt = pt, bestD = Infinity, bestRoad = null;
+    for (const r of state.roads) {
+      for (let i = 0; i < r.coords.length - 1; i++) {
+        const cand = nearestPointOnSegment(pt, r.coords[i], r.coords[i + 1]);
+        const d = distM(pt, cand);
+        if (d < bestD) { bestD = d; bestPt = cand; bestRoad = r; }
+      }
+    }
+    return { point: bestPt, dist: bestD, road: bestRoad };
+  }
+
+  function distToSegmentM(p, a, b) {
+    return distM(p, nearestPointOnSegment(p, a, b));
+  }
+
+  function routeHitsClosedRoad(coords) {
+    if (!Array.isArray(coords) || coords.length < 2) return false;
+    const closedRoads = state.roads.filter(r => isRoadClosedNow(r));
+    if (!closedRoads.length) return false;
+    for (let i = 0; i < coords.length - 1; i++) {
+      const a = coords[i], b = coords[i + 1];
+      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      for (const cr of closedRoads) {
+        for (let k = 0; k < cr.coords.length - 1; k++) {
+          const ca = cr.coords[k], cb = cr.coords[k + 1];
+          const segMid = [(ca[0] + cb[0]) / 2, (ca[1] + cb[1]) / 2];
+          if (distM(mid, segMid) <= 22 || distToSegmentM(mid, ca, cb) <= 14 || distToSegmentM(segMid, a, b) <= 14) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function findNearestOpenRoadSegmentPoint(pt, allowRestricted) {
+    let bestPt = pt, bestD = Infinity, bestRoad = null;
+    for (const r of state.roads) {
+      if (!allowRestricted && isRoadClosedNow(r)) continue;
+      for (let i = 0; i < r.coords.length - 1; i++) {
+        const cand = nearestPointOnSegment(pt, r.coords[i], r.coords[i + 1]);
+        const d = distM(pt, cand);
+        if (d < bestD) { bestD = d; bestPt = cand; bestRoad = r; }
+      }
+    }
+    return { point: bestPt, dist: bestD, road: bestRoad };
+  }
+
+  function runDijkstra(graphNodes, adj, sIdx, eIdx) {
+    const dist = new Array(graphNodes.length).fill(Infinity);
+    const prev = new Array(graphNodes.length).fill(-1);
+    const visited = new Array(graphNodes.length).fill(false);
+    dist[sIdx] = 0;
+    for (let step = 0; step < graphNodes.length; step++) {
+      let u = -1, best = Infinity;
+      for (let i = 0; i < graphNodes.length; i++) if (!visited[i] && dist[i] < best) { best = dist[i]; u = i; }
+      if (u === -1 || u === eIdx) break;
+      visited[u] = true;
+      for (const edge of adj[u]) {
+        const alt = dist[u] + edge.w;
+        if (alt < dist[edge.to]) { dist[edge.to] = alt; prev[edge.to] = u; }
+      }
+    }
+    if (dist[eIdx] === Infinity) return null;
+    const path = [];
+    for (let cur = eIdx; cur !== -1; cur = prev[cur]) path.unshift(graphNodes[cur]);
+    return { path, distance: dist[eIdx] };
+  }
+
+  
+  function trimStartBacktrack(coords, startCoord, endCoord) {
+    if (!Array.isArray(coords) || coords.length < 3) return coords;
+    const out = [coords[0]];
+    for (let i = 1; i < coords.length - 1; i++) {
+      const prev = out[out.length - 1];
+      const cur = coords[i];
+      const nxt = coords[i + 1];
+      const bIn = bearingDeg(prev, cur);
+      const bOut = bearingDeg(cur, nxt);
+      const angle = Math.abs(((bOut - bIn + 540) % 360) - 180);
+      // Hanya buang U-turn / backtrack hampir 180 derajat yang sangat dekat (< 8m)
+      if (angle > 155 && distM(prev, cur) < 8 && distM(cur, nxt) < 8) {
+        continue;
+      }
+      out.push(cur);
+    }
+    out.push(coords[coords.length - 1]);
+    return out;
+  }
+
+  function findShortestPath(startId, endId, startCoord, endCoord, allowRestricted) {
+    const key = `${startId}__${endId}`;
+    const hasClosed = !allowRestricted && state.roads.some(r => isRoadClosedNow(r));
+    if (state.overrides[key] && state.overrides[key].length >= 2 && (!hasClosed || !routeHitsClosedRoad(state.overrides[key]))) {
+      const coords = applyStartEndAnchors(state.overrides[key], startCoord, endCoord);
+      let total = 0; for (let i = 0; i < coords.length - 1; i++) total += distM(coords[i], coords[i + 1]);
+      return { coords, distance: total, fallback: false, isOverride: true };
+    }
+
+    const sSnap = findNearestOpenRoadSegmentPoint(startCoord, allowRestricted);
+    const eSnap = findNearestOpenRoadSegmentPoint(endCoord, allowRestricted);
+
+    const { graphNodes, adj, getOrCreateNode } = buildRoadGraphWithOverrides(allowRestricted, [sSnap.point, eSnap.point]);
+    if (!graphNodes.length) return { coords: [startCoord, endCoord], distance: distM(startCoord, endCoord), fallback: true };
+
+    const sIdx = getOrCreateNode(sSnap.point, 2.5);
+    const eIdx = getOrCreateNode(eSnap.point, 2.5);
+
+    const res = runDijkstra(graphNodes, adj, sIdx, eIdx);
+    if (!res) {
+      const coords = [startCoord, sSnap.point, eSnap.point, endCoord];
+      let total = 0; for (let i = 0; i < coords.length - 1; i++) total += distM(coords[i], coords[i + 1]);
+      return { coords, distance: total, fallback: true };
+    }
+
+    let coords = [startCoord];
+    for (const pt of res.path) {
+      if (distM(coords[coords.length - 1], pt) > 1.5) coords.push(pt);
+    }
+    if (distM(coords[coords.length - 1], endCoord) > 1.5) coords.push(endCoord);
+    coords = trimStartBacktrack(coords, startCoord, endCoord);
+
+    let total = 0;
+    for (let i = 0; i < coords.length - 1; i++) total += distM(coords[i], coords[i + 1]);
+    return { coords, distance: total, fallback: false, isOverride: false };
+  }
+
+
+  function splitRouteAtCoordinate(coords, pos) {
+    if (!Array.isArray(coords) || coords.length < 2 || !pos) {
+      return { remaining: coords || [], traveled: [] };
+    }
+    let bestSeg = 0;
+    let bestProj = coords[0];
+    let bestDist = Infinity;
+    for (let i = 0; i < coords.length - 1; i++) {
+      const proj = nearestPointOnSegment(pos, coords[i], coords[i + 1]);
+      const d = distM(pos, proj);
+      if (d < bestDist) {
+        bestDist = d;
+        bestSeg = i;
+        bestProj = proj;
+      }
+    }
+    const traveled = coords.slice(0, bestSeg + 1);
+    if (distM(traveled[traveled.length - 1], bestProj) > 1.2) traveled.push(bestProj);
+    const remaining = [bestProj];
+    for (let i = bestSeg + 1; i < coords.length; i++) {
+      if (distM(remaining[remaining.length - 1], coords[i]) > 1.2) remaining.push(coords[i]);
+    }
+    // Saat melangkah mundur (← Kembali) di simulasi, jaga rute tetap tampil ke tujuan
+    if (remaining.length < 2 && coords.length >= 2) {
+      return { traveled: [coords[0]], remaining: coords.slice(), bestDist };
+    }
+    return { traveled, remaining, bestDist };
+  }
+
+  function renderActiveRouteWithProgress(pos) {
+    routeLayer.clearLayers();
+    routeTraveledLayer.clearLayers();
+    if (!currentRouteCoords || currentRouteCoords.length < 2) return;
+
+    const fallback = document.getElementById('route-summary')?.classList.contains('warn');
+    let coordsToDraw = currentRouteCoords;
+
+    if (pos) {
+      const split = splitRouteAtCoordinate(currentRouteCoords, pos);
+      if (split && Array.isArray(split.remaining) && split.remaining.length >= 2) {
+        coordsToDraw = split.remaining;
+      } else {
+        // Fallback aman: jangan kosongkan rute saat mundur/proyeksi meleset
+        coordsToDraw = currentRouteCoords;
+      }
+    }
+
+    if (coordsToDraw.length >= 2) {
+      const baseLine = L.polyline(coordsToDraw, {
+        pane: 'routePane',
+        color: fallback ? '#f59e0b' : '#0284c7',
+        weight: 11,
+        opacity: 0.42,
+        lineCap: 'round',
+        lineJoin: 'round',
+        className: 'route-glow'
+      }).addTo(routeLayer);
+      if (!fallback) {
+        L.polyline(coordsToDraw, {
+          pane: 'routePane',
+          color: '#2563eb',
+          weight: 6.5,
+          opacity: 0.96,
+          lineCap: 'round',
+          lineJoin: 'round',
+          className: 'route-core-pulse'
+        }).addTo(routeLayer);
+        L.polyline(coordsToDraw, {
+          pane: 'routePane',
+          color: '#67e8f9',
+          weight: 3.2,
+          opacity: 0.98,
+          lineCap: 'round',
+          lineJoin: 'round',
+          className: 'route-flow'
+        }).addTo(routeLayer);
+      }
+      return baseLine;
+    }
+    return null;
+  }
+
+  let shouldFitRouteBounds = true;
+  function calculateAndDraw(fitBounds = true) {
+    stopTrip(); cancelActiveRouteEdit(); renderMapLayers(); routeLayer.clearLayers();
+    if (simGpsEnabled) syncStartSelectWithSimGps();
+    const startSelVal = document.getElementById('start-select').value;
+    const endSelVal = document.getElementById('end-select').value;
+    const startPoi = !startSelVal ? null : (startSelVal === '__live_gps__' && liveGpsCoord
+      ? { id: '__live_gps__', name: 'Lokasi Saya (GPS Asli)', lat: liveGpsCoord[0], lng: liveGpsCoord[1] }
+      : (startSelVal === '__sim_gps__'
+        ? { id: '__sim_gps__', name: 'Lokasi Saya (Titik Dipilih)', lat: simGpsCoord[0], lng: simGpsCoord[1] }
+        : state.pois.find(p => p.id === startSelVal)));
+    const endPoi = !endSelVal ? null : state.pois.find(p => p.id === endSelVal);
+    if (!startPoi || !endPoi) {
+      currentRouteCoords = [];
+      routeLayer.clearLayers();
+      routeTraveledLayer.clearLayers();
+      const summary = document.getElementById('route-summary');
+      const stepsEl = document.getElementById('route-steps');
+      if (summary) {
+        if (startPoi || endPoi) {
+          summary.style.display = 'block';
+          summary.className = 'route-summary';
+          summary.innerHTML = startPoi
+            ? `<strong>Titik Awal: ${startPoi.name}</strong><br>Pilih atau tekan Titik Tujuan di peta.`
+            : `<strong>Titik Tujuan: ${endPoi.name}</strong><br>Pilih atau tekan Titik Awal di peta.`;
+        } else {
+          summary.style.display = 'none';
+          summary.innerHTML = '';
+        }
+      }
+      if (stepsEl) stepsEl.innerHTML = '';
+      const mqTitle = document.getElementById('mq-title');
+      const mqSub = document.getElementById('mq-sub');
+      if (mqTitle) mqTitle.textContent = 'Pilih Titik Awal & Tujuan';
+      if (mqSub) mqSub.textContent = 'Ketuk lokasi di peta atau dropdown';
+      return;
+    }
+    const effectiveStart = getEffectiveStartCoord(startPoi);
+    updateSimGpsMarker();
+    if (!simGpsEnabled && typeof walkMarker !== 'undefined' && walkMarker && !tripTimer && !followLiveGpsOnTrip) {
+      map.removeLayer(walkMarker);
+      walkMarker = null;
+    }
+    if (!isGpsStartMode() && gpsConeMarker) {
+      map.removeLayer(gpsConeMarker);
+      gpsConeMarker = null;
+    }
+    const isOutOfFactory = liveGpsActive && liveGpsCoord && !isInsideFactory(liveGpsCoord);
+    if (isOutOfFactory) {
+      currentRouteCoords = [];
+      routeLayer.clearLayers();
+      routeTraveledLayer.clearLayers();
+      const summary = document.getElementById('route-summary');
+      const distKm = (distM(liveGpsCoord, [endPoi.lat, endPoi.lng]) / 1000).toFixed(1);
+      if (summary) {
+        summary.style.display = 'block';
+        summary.className = 'route-summary warn';
+        summary.innerHTML = `<strong>Anda di Luar Area Pabrik</strong><br>Jarak ke ${endPoi.name}: ~${distKm} km. Rute internal tidak digambar karena posisi GPS asli Anda di luar area pabrik. Gunakan <em>Titik Lokasi Anda</em> untuk mencoba rute di dalam pabrik.`;
+      }
+      const stepsEl = document.getElementById('route-steps');
+      if (stepsEl) stepsEl.innerHTML = `<div class="step"><strong>Status:</strong> Di luar area pabrik (~${distKm} km dari tujuan)</div>`;
+      const mqTitle = document.getElementById('mq-title');
+      const mqSub = document.getElementById('mq-sub');
+      if (mqTitle) mqTitle.textContent = `Di Luar Area Pabrik`;
+      if (mqSub) mqSub.textContent = `~${distKm} km dari ${endPoi.name}`;
+      if (fitBounds) map.setView([endPoi.lat, endPoi.lng], 17);
+      return;
+    }
+
+    const res = findShortestPath(startPoi.id, endPoi.id, effectiveStart, [endPoi.lat, endPoi.lng], document.getElementById('chk-jam18').checked);
+    currentRouteCoords = res.coords;
+    const activePos = liveGpsActive && liveGpsCoord ? liveGpsCoord : null;
+    const baseLine = renderActiveRouteWithProgress(activePos) || L.polyline(res.coords, { pane: 'routePane', color: res.fallback ? '#f59e0b' : '#0284c7', weight: 10, opacity: 0.75, lineCap: 'round', lineJoin: 'round', className: 'route-glow' }).addTo(routeLayer);
+    if (res.coords.length > 2) {
+      for (let i = 1; i < res.coords.length - 1; i++) {
+        const isAccess = (i === 1 || i === res.coords.length - 2);
+        L.circleMarker(res.coords[i], {
+          radius: isAccess ? 5 : 3.5,
+          color: '#ffffff',
+          weight: 1.5,
+          fillColor: isAccess ? '#2563eb' : '#7c3aed',
+          fillOpacity: 0.92
+        }).bindTooltip(i === 1 ? 'Titik keluar dekat lokasi awal' : (i === res.coords.length - 2 ? 'Titik masuk dekat tujuan' : 'Belokan rute')).addTo(routeLayer);
+      }
+    }
+
+    if (fitBounds) {
+      if (liveGpsActive && liveGpsCoord && distM(liveGpsCoord, [endPoi.lat, endPoi.lng]) > 1500) {
+        map.setView([endPoi.lat, endPoi.lng], 17);
+      } else {
+        map.fitBounds(baseLine.getBounds().pad(0.28));
+      }
+    }
+    const summary = document.getElementById('route-summary');
+    summary.style.display = 'block';
+    summary.className = res.fallback ? 'route-summary warn' : 'route-summary';
+    const etaMin = Math.max(1, Math.ceil(res.distance / 80));
+    const closedNames = state.roads.filter(r => isRoadClosedNow(r)).map(r => r.name);
+    const rerouteNote = (!res.fallback && closedNames.length) ? `<br><small>Menghindari jalan tutup: ${closedNames.join(', ')}</small>` : '';
+    const isFarGps = liveGpsActive && liveGpsCoord && distM(liveGpsCoord, [endPoi.lat, endPoi.lng]) > 1500;
+    const distKm = (res.distance / 1000).toFixed(1);
+    summary.innerHTML = isFarGps
+      ? `<strong>Di Luar Area Pabrik (GPS Asli ±${Math.round(liveGpsAccuracy || 0)} m)</strong><br>Jarak ke area: ~${distKm} km • Garis putus-putus arah ke ${endPoi.name}. Untuk rute jalan KML internal, gunakan <em>Titik Lokasi Anda</em> atau masuk area pabrik.`
+      : (res.fallback
+        ? `<strong>Jalur KML Terputus</strong><br>Jarak: ~${Math.round(res.distance)} m • Buka <em>Edit Maps</em>.`
+        : `<strong>${res.isOverride ? 'Rute Override Tersimpan' : 'Rute Alternatif KML'}</strong><br>Jarak: ~${Math.round(res.distance)} m • Estimasi: ~${etaMin} menit${rerouteNote}`);
+    const startLabel = liveGpsActive
+      ? `GPS Asli (${effectiveStart[0].toFixed(5)}, ${effectiveStart[1].toFixed(5)})`
+      : (simGpsEnabled ? `Titik Lokasi Anda (${effectiveStart[0].toFixed(5)}, ${effectiveStart[1].toFixed(5)})` : startPoi.name);
+    document.getElementById('route-steps').innerHTML = `<div class="step"><strong>Awal:</strong> ${startLabel}</div><div class="step"><strong>Tujuan:</strong> ${endPoi.name}</div>`;
+    const mqTitle = document.getElementById('mq-title');
+    const mqSub = document.getElementById('mq-sub');
+    if (mqTitle) mqTitle.textContent = `${startPoi.name} → ${endPoi.name}`;
+    if (mqSub) mqSub.textContent = res.fallback ? 'Jalur terputus • Ketuk edit' : `~${Math.round(res.distance)} m • ~${etaMin} mnt`;
+    syncWalkBarWithRoute(startPoi.name, endPoi.name, false);
+  }
+
+  let liveGpsWatchId = null;
+  let liveGpsActive = false;
+  let liveGpsCoord = null;
+  let liveGpsAccuracy = null;
+  let liveGpsMarker = null;
+  let liveGpsAccuracyCircle = null;
+  let lastRerouteCoord = null;
+
+
+  let gpsHeadingDeg = null;
+  let compassFollowActive = false;
+  let gpsConeMarker = null;
+
+  function getCurrentGpsPointForFocus() {
+    if (liveGpsActive && liveGpsCoord) return [...liveGpsCoord];
+    if (simGpsEnabled && simGpsCoord) return [...simGpsCoord];
+    if (walkRouteSamples && walkRouteSamples.length) return [...walkRouteSamples[walkIdx]];
+    const p = state.pois.find(x => x.id === document.getElementById('start-select').value);
+    return p ? [p.lat, p.lng] : [-7.4498, 112.4433];
+  }
+
+
+  let headingUpEnabled = false;
+  let targetHeadingDeg = 0;
+  let renderedHeadingDeg = 0;
+  let compassRafId = null;
+  let lastReadoutBucket = -999;
+
+  function renderCompassFrame() {
+    const diff = ((targetHeadingDeg - renderedHeadingDeg + 540) % 360) - 180;
+    if (Math.abs(diff) < 0.08) {
+      renderedHeadingDeg = (targetHeadingDeg + 360) % 360;
+    } else {
+      renderedHeadingDeg = (renderedHeadingDeg + diff * 0.16 + 360) % 360;
+    }
+
+    const needle = document.getElementById('compass-needle');
+    if (needle) needle.style.transform = `rotate(${renderedHeadingDeg.toFixed(2)}deg)`;
+
+    const bucket = Math.round(renderedHeadingDeg / 2) * 2;
+    if (bucket !== lastReadoutBucket) {
+      lastReadoutBucket = bucket;
+      const readout = document.getElementById('compass-readout');
+      if (readout) {
+        const shortDir = compassCardinal(renderedHeadingDeg).split(' ')[0];
+        readout.textContent = `${shortDir} ${Math.round(renderedHeadingDeg)}°`;
+      }
+    }
+
+    const mapEl = document.getElementById('map');
+    const wrapEl = document.getElementById('map-wrap');
+    if (mapEl) {
+      if (headingUpEnabled) {
+        if (wrapEl) wrapEl.classList.add('heading-up-active');
+        mapEl.classList.add('heading-up-mode');
+        const rot = (-renderedHeadingDeg).toFixed(2);
+        mapEl.style.transform = `translate3d(0,0,0) scale(1.12) rotate(${rot}deg)`;
+        mapEl.style.setProperty('--counter-rot', `${renderedHeadingDeg.toFixed(2)}deg`);
+      } else {
+        if (wrapEl) wrapEl.classList.remove('heading-up-active');
+        mapEl.classList.remove('heading-up-mode');
+        mapEl.style.transform = '';
+        mapEl.style.removeProperty('--counter-rot');
+      }
+    }
+
+    if (headingUpEnabled || Math.abs(diff) >= 0.08) {
+      compassRafId = requestAnimationFrame(renderCompassFrame);
+    } else {
+      compassRafId = null;
+    }
+  }
+
+  function applyCompassVisuals(deg) {
+    targetHeadingDeg = ((typeof deg === 'number' && !Number.isNaN(deg)) ? deg : 0) % 360;
+    if (targetHeadingDeg < 0) targetHeadingDeg += 360;
+    if (!compassRafId) {
+      compassRafId = requestAnimationFrame(renderCompassFrame);
+    }
+  }
+
+  function toggleHeadingUpMode() {
+    headingUpEnabled = !headingUpEnabled;
+    const btn = document.getElementById('btn-heading-up');
+    if (btn) {
+      btn.textContent = headingUpEnabled ? 'Auto-Putar: ON' : 'Auto-Putar: OFF';
+      btn.classList.toggle('active', headingUpEnabled);
+    }
+    if (headingUpEnabled) {
+      enableDeviceCompassListener();
+      if (gpsHeadingDeg === null && currentRouteCoords && currentRouteCoords.length >= 2) {
+        const pt = getCurrentGpsPointForFocus();
+        const nextPt = currentRouteCoords[Math.min(currentRouteCoords.length - 1, 1)];
+        gpsHeadingDeg = bearingDeg(pt, nextPt);
+      }
+      applyCompassVisuals(gpsHeadingDeg || 0);
+      const activePt = (liveGpsActive && liveGpsCoord) ? liveGpsCoord : (simGpsEnabled && simGpsCoord ? simGpsCoord : null);
+      if (activePt) updateGpsBeamCone(activePt, gpsHeadingDeg || 0);
+      setTimeout(() => map.invalidateSize({ animate: false }), 60);
+      showToast('Mode Auto-Putar (Heading-Up) aktif — izinkan sensor orientasi bila diminta');
+    } else {
+      targetHeadingDeg = 0;
+      clearGpsBeamCone();
+      applyCompassVisuals(0);
+      setTimeout(() => map.invalidateSize({ animate: false }), 60);
+      showToast('Peta kembali ke Utara di atas (North-Up)');
+    }
+  }
+
+  function clearGpsBeamCone() {
+    if (gpsConeMarker) {
+      map.removeLayer(gpsConeMarker);
+      gpsConeMarker = null;
+    }
+  }
+
+  function updateGpsBeamCone(pt, headingDeg) {
+    if (!headingUpEnabled || !liveGpsActive) {
+      clearGpsBeamCone();
+      return;
+    }
+    if (!pt) return;
+    if (!gpsConeMarker) {
+      gpsConeMarker = L.marker(pt, {
+        interactive: false,
+        zIndexOffset: 920,
+        icon: L.divIcon({
+          className: '',
+          html: '<div class="gps-beam-wrap"><div class="gps-beam-cone" id="gps-beam-cone"></div><div class="gps-beam-arrow"></div></div>',
+          iconSize: [0, 0]
+        })
+      }).addTo(map);
+    } else {
+      gpsConeMarker.setLatLng(pt);
+    }
+    const deg = (typeof headingDeg === 'number' && !Number.isNaN(headingDeg)) ? ((headingDeg % 360) + 360) % 360 : 0;
+    const wrap = gpsConeMarker.getElement ? gpsConeMarker.getElement()?.querySelector('.gps-beam-wrap') : null;
+    if (wrap) {
+      wrap.style.transform = `translate(-50%, -50%) rotate(${deg.toFixed(1)}deg)`;
+    } else {
+      const cone = document.getElementById('gps-beam-cone');
+      if (cone) cone.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+    }
+    applyCompassVisuals(deg);
+  }
+
+  function enableDeviceCompassListener() {
+    const onOrient = (e) => {
+      let hdg = null;
+      if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading)) {
+        hdg = e.webkitCompassHeading;
+      } else if (e.absolute && typeof e.alpha === 'number') {
+        hdg = (360 - e.alpha) % 360;
+      } else if (typeof e.alpha === 'number') {
+        hdg = (360 - e.alpha) % 360;
+      }
+      if (hdg !== null) {
+        gpsHeadingDeg = hdg;
+        const pt = (liveGpsActive && liveGpsCoord) ? liveGpsCoord : (simGpsEnabled && simGpsCoord ? simGpsCoord : null);
+        if (pt && headingUpEnabled) updateGpsBeamCone(pt, gpsHeadingDeg); else if (!headingUpEnabled) clearGpsBeamCone();
+        else applyCompassVisuals(gpsHeadingDeg);
+      }
+    };
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(res => {
+        if (res === 'granted') window.addEventListener('deviceorientation', onOrient, true);
+      }).catch(() => {});
+    } else {
+      window.addEventListener('deviceorientationabsolute', onOrient, true);
+      window.addEventListener('deviceorientation', onOrient, true);
+    }
+  }
+
+  function compassCardinal(deg) {
+    const dirs = ['Utara (U)', 'Timur Laut (TL)', 'Timur (T)', 'Tenggara (TG)', 'Selatan (S)', 'Barat Daya (BD)', 'Barat (B)', 'Barat Laut (BL)'];
+    return dirs[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+  }
+
+  function focusMyGpsAndCompass() {
+    compassFollowActive = true;
+    const fab = document.getElementById('btn-fab-gps');
+    if (fab) fab.classList.add('active');
+    if (!headingUpEnabled) {
+      headingUpEnabled = true;
+      const hBtn = document.getElementById('btn-heading-up');
+      if (hBtn) {
+        hBtn.textContent = 'Auto-Putar: ON';
+        hBtn.classList.add('active');
+      }
+    }
+    enableDeviceCompassListener();
+
+    const applyFocus = (pt, headingFromGps) => {
+      let hdg = (typeof headingFromGps === 'number' && !Number.isNaN(headingFromGps)) ? headingFromGps : gpsHeadingDeg;
+      if (hdg === null && currentRouteCoords && currentRouteCoords.length >= 2) {
+        const nextPt = currentRouteCoords[Math.min(currentRouteCoords.length - 1, 1)];
+        hdg = bearingDeg(pt, nextPt);
+      }
+      map.invalidateSize({ animate: false });
+      map.setView(pt, 19, { animate: false });
+      updateGpsBeamCone(pt, hdg || 0);
+      const dirTxt = hdg !== null ? ` • Arah ${compassCardinal(hdg)}` : '';
+      showToast(`Fokus ke GPS kamu${dirTxt}`);
+    };
+
+    // Fokus instan ke koordinat yang sudah ada dulu agar tidak terasa delay
+    const fallbackPt = getCurrentGpsPointForFocus();
+    if (simGpsEnabled) updateSimGpsMarker();
+    applyFocus(fallbackPt, null);
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          applyLiveGpsPosition(pos, false);
+          const pt = [pos.coords.latitude, pos.coords.longitude];
+          applyFocus(pt, pos.coords.heading);
+          if (liveGpsWatchId === null) startLiveGpsWatch();
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 }
+      );
+    }
+  }
+
+  function renderLiveGpsMarker() {
+    if (liveGpsMarker) { map.removeLayer(liveGpsMarker); liveGpsMarker = null; }
+    if (liveGpsAccuracyCircle) { map.removeLayer(liveGpsAccuracyCircle); liveGpsAccuracyCircle = null; }
+    if (!liveGpsActive || !liveGpsCoord) return;
+    liveGpsAccuracyCircle = L.circle(liveGpsCoord, {
+      radius: Math.max(4, Math.min(liveGpsAccuracy || 12, 80)),
+      color: '#16a34a',
+      weight: 1.5,
+      fillColor: '#22c55e',
+      fillOpacity: 0.14,
+      interactive: false
+    }).addTo(map);
+    liveGpsMarker = L.circleMarker(liveGpsCoord, {
+      radius: 9,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#16a34a',
+      fillOpacity: 1,
+      zIndexOffset: 950
+    }).addTo(map).bindTooltip('GPS Asli', { permanent: true, direction: 'top', offset: [0, -10] });
+    liveGpsMarker.on('click', (ev) => {
+      if (mode === 'draw-override' && liveGpsCoord) {
+        L.DomEvent.stop(ev);
+        const pt = [liveGpsCoord[0], liveGpsCoord[1]];
+        if (!draftPoints.length || distM(draftPoints[draftPoints.length - 1], pt) > 0.5) {
+          draftPoints.push(pt);
+          renderDraftOverridePreview();
+          showToast(`Titik GPS Asli ditambahkan ke rute (belokan ke-${draftPoints.length})`);
+        }
+      }
+    });
+  }
+
+  function syncStartSelectWithLiveGps() {
+    const s = document.getElementById('start-select');
+    if (!s || !liveGpsActive || !liveGpsCoord) return;
+    let opt = s.querySelector('option[value="__live_gps__"]');
+    const label = `Lokasi Saya (GPS Asli: ${liveGpsCoord[0].toFixed(5)}, ${liveGpsCoord[1].toFixed(5)})`;
+    if (!opt) {
+      opt = new Option(label, '__live_gps__');
+      s.insertBefore(opt, s.firstChild);
+    } else {
+      opt.textContent = label;
+    }
+    s.value = '__live_gps__';
+  }
+
+  function applyLiveGpsPosition(pos, shouldFitArg = false) {
+    const pt = [pos.coords.latitude, pos.coords.longitude];
+    liveGpsCoord = pt;
+    liveGpsAccuracy = pos.coords.accuracy || null;
+    liveGpsActive = true;
+    // Matikan Titik Lokasi Anda bila GPS Asli dipakai agar tidak bentrok
+    if (simGpsEnabled) {
+      simGpsEnabled = false;
+      const chk = document.getElementById('chk-sim-gps');
+      if (chk) chk.checked = false;
+      const btnPick = document.getElementById('btn-pick-sim-gps');
+      if (btnPick) { btnPick.style.display = 'none'; btnPick.classList.remove('btn-active'); }
+      if (simGpsMarker) { map.removeLayer(simGpsMarker); simGpsMarker = null; }
+    }
+    syncStartSelectWithLiveGps();
+    renderLiveGpsMarker();
+    const liveHdg = (pos.coords.heading !== null && !Number.isNaN(pos.coords.heading) && pos.coords.speed > 0.4)
+      ? pos.coords.heading
+      : gpsHeadingDeg;
+    if (liveHdg !== null && liveHdg !== undefined) gpsHeadingDeg = liveHdg;
+    updateGpsBeamCone(pt, liveHdg !== null && liveHdg !== undefined ? liveHdg : 0);
+    if (liveGpsMarker) smoothMoveMarker(liveGpsMarker, pt, 550);
+    const card = document.getElementById('live-gps-card');
+    const st = document.getElementById('live-gps-status');
+    if (card) card.style.display = 'block';
+    if (st) {
+      const accTxt = liveGpsAccuracy ? `±${Math.round(liveGpsAccuracy)} m` : 'akurasi tidak diketahui';
+      st.textContent = `Aktif: ${pt[0].toFixed(6)}, ${pt[1].toFixed(6)} (${accTxt})`;
+    }
+    const movedM = lastRerouteCoord ? distM(lastRerouteCoord, pt) : Infinity;
+    const statusElBar = document.getElementById('walk-sim-status');
+    const guideElBar = document.getElementById('walk-sim-guide');
+    if (!isInsideFactory(pt)) {
+      if (statusElBar) { statusElBar.textContent = 'DI LUAR JANGKAUAN'; statusElBar.style.color = '#fca5a5'; }
+      if (guideElBar) guideElBar.textContent = 'Anda di luar area pabrik';
+      if (!wasOutOfBounds) {
+        speakGuide('Anda di luar area pabrik', true);
+      }
+      wasOutOfBounds = true;
+      currentRouteCoords = [];
+      routeLayer.clearLayers();
+      routeTraveledLayer.clearLayers();
+    } else if (wasOutOfBounds) {
+      wasOutOfBounds = false;
+      const banner = document.getElementById('voice-banner');
+      if (banner && banner.classList.contains('oob')) banner.style.display = 'none';
+    }
+
+    if (isInsideFactory(pt) && currentRouteCoords.length >= 2) {
+      const { bestDist, remaining } = splitRouteAtCoordinate(currentRouteCoords, pt);
+      renderActiveRouteWithProgress(pt);
+      const endPoi = state.pois.find(p => p.id === document.getElementById('end-select').value);
+      if (endPoi && distM(pt, [endPoi.lat, endPoi.lng]) <= 15) {
+        speakGuide('Anda sudah sampai di tujuan.', false);
+      } else if (bestDist > 28 && isInsideFactory(pt)) {
+        lastRerouteCoord = [...pt];
+        calculateAndDraw(false);
+        speakGuide('Rute disesuaikan ulang dari posisi GPS Anda.', false);
+      } else if (remaining.length >= 2) {
+        const nextPt = remaining[Math.min(remaining.length - 1, 2)];
+        const prevPt = currentRouteCoords[Math.max(0, currentRouteCoords.length - remaining.length - 1)];
+        const turnMsg = turnInstruction(prevPt, pt, nextPt);
+        if (!turnMsg.includes('Lurus terus')) {
+          const key = `live_${Math.round(remaining.length / 2)}_${turnMsg}`;
+          if (key !== lastSpokenKey) {
+            lastSpokenKey = key;
+            speakGuide(turnMsg, false);
+          }
+        }
+      }
+    }
+    if (followLiveGpsOnTrip || compassFollowActive) {
+      map.panTo(pt, { animate: false });
+    }
+    if (shouldFitArg || !lastRerouteCoord || movedM >= 35) {
+      lastRerouteCoord = [...pt];
+      calculateAndDraw(!followLiveGpsOnTrip && shouldFitArg);
+    }
+  }
+
+  function startLiveGpsWatch() {
+    if (!navigator.geolocation) return showToast('GPS tidak didukung di browser ini');
+    if (window.location.protocol === 'file:') {
+      showToast('Catatan: buka via HTTPS/localhost agar GPS HP diizinkan');
+    }
+    if (liveGpsWatchId !== null) navigator.geolocation.clearWatch(liveGpsWatchId);
+    liveGpsWatchId = navigator.geolocation.watchPosition(
+      pos => applyLiveGpsPosition(pos, false),
+      err => {
+        const msg = err && err.code === 1 ? 'Izin GPS ditolak' : 'Gagal melacak GPS live';
+        showToast(msg);
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+    );
+    const btn = document.getElementById('btn-live-gps');
+    if (btn) btn.textContent = 'Live GPS: ON';
+  }
+
+  function stopLiveGpsWatch() {
+    if (liveGpsWatchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(liveGpsWatchId);
+      liveGpsWatchId = null;
+    }
+    liveGpsActive = false;
+    lastRerouteCoord = null;
+    if (liveGpsMarker) { map.removeLayer(liveGpsMarker); liveGpsMarker = null; }
+    if (liveGpsAccuracyCircle) { map.removeLayer(liveGpsAccuracyCircle); liveGpsAccuracyCircle = null; }
+    const card = document.getElementById('live-gps-card');
+    if (card) card.style.display = 'none';
+    const btn = document.getElementById('btn-live-gps');
+    if (btn) btn.textContent = 'Live GPS: OFF';
+    const s = document.getElementById('start-select');
+    const opt = s && s.querySelector('option[value="__live_gps__"]');
+    if (opt) {
+      const wasSel = s.value === '__live_gps__';
+      opt.remove();
+      if (wasSel) s.value = '';
+    }
+  }
+
+  function toggleLiveGpsWatch() {
+    if (liveGpsWatchId !== null) {
+      stopLiveGpsWatch();
+      calculateAndDraw(false);
+      showToast('Live GPS dimatikan');
+    } else {
+      useMyGPS(true);
+    }
+  }
+
+  function focusStart() {
+    if (liveGpsActive && liveGpsCoord) return map.setView(liveGpsCoord, 18);
+    if (simGpsEnabled && simGpsCoord) return map.setView(simGpsCoord, 18);
+    const p = state.pois.find(x => x.id === document.getElementById('start-select').value);
+    if (p) map.setView([p.lat, p.lng], 18);
+  }
+  function useMyGPS(enableWatch = true) {
+    if (!navigator.geolocation) return showToast('GPS tidak didukung');
+    if (window.location.protocol === 'file:') {
+      showToast('GPS asli butuh HTTPS / localhost (bukan file://)');
+    }
+    navigator.geolocation.getCurrentPosition(pos => {
+      applyLiveGpsPosition(pos, true);
+      if (enableWatch) startLiveGpsWatch();
+      showToast('Rute tercepat dihitung dari GPS asli kamu');
+    }, err => {
+      const msg = err && err.code === 1 ? 'Izin lokasi diblokir browser' : 'Gagal mengambil GPS asli';
+      showToast(msg);
+    }, { enableHighAccuracy: true, timeout: 12000 });
+  }
+  let tripRafId = null;
+  function stopTrip() {
+    followLiveGpsOnTrip = false;
+    if (tripTimer) { clearInterval(tripTimer); tripTimer = null; }
+    if (tripRafId) { cancelAnimationFrame(tripRafId); tripRafId = null; }
+    if (tripMarker) {
+      const prevRaf = markerAnimFrames.get(tripMarker);
+      if (prevRaf) cancelAnimationFrame(prevRaf);
+      map.removeLayer(tripMarker);
+      tripMarker = null;
+    }
+    document.getElementById('btn-start').textContent = '▲ Mulai Perjalanan';
+    if (currentRouteCoords && currentRouteCoords.length >= 2) {
+      renderActiveRouteWithProgress(null);
+    }
+  }
+  function stopRouteNavigation() {
+    stopTrip();
+    stopLiveGpsWatch();
+    cancelActiveRouteEdit();
+    clearRoadHighlight();
+    routeLayer.clearLayers();
+    currentRouteCoords = [];
+    const summary = document.getElementById('route-summary');
+    if (summary) { summary.style.display = 'none'; summary.innerHTML = ''; }
+    const steps = document.getElementById('route-steps');
+    if (steps) steps.innerHTML = '';
+    showToast('Rute & perjalanan dihentikan');
+  }
+  function focusActiveRoute() {
+    if (!currentRouteCoords || currentRouteCoords.length < 2) return;
+    const bounds = L.latLngBounds(currentRouteCoords);
+    const isMobile = window.matchMedia('(max-width: 768px)').matches;
+    const bottomPad = isMobile ? Math.round(window.innerHeight * 0.44) : 60;
+    map.fitBounds(bounds, {
+      paddingTopLeft: [36, 76],
+      paddingBottomRight: [36, bottomPad],
+      maxZoom: 19,
+      animate: true
+    });
+  }
+
+  let followLiveGpsOnTrip = false;
+
+  function isRealLiveGpsStart() {
+    const startSelVal = (document.getElementById('start-select') || {}).value || '';
+    return Boolean((liveGpsActive && liveGpsCoord) || startSelVal === '__live_gps__');
+  }
+
+  function toggleTrip() {
+    if (tripTimer || followLiveGpsOnTrip) {
+      followLiveGpsOnTrip = false;
+      stopTrip();
+      return;
+    }
+    if (currentRouteCoords.length < 2) calculateAndDraw(false);
+
+    const isRealGps = isRealLiveGpsStart();
+
+    // Mode simulasi GPS atau pilih titik manual: JANGAN fokus/pan/putar kamera ke titik
+    if (!isRealGps) {
+      followLiveGpsOnTrip = false;
+      compassFollowActive = false;
+      const fab = document.getElementById('btn-fab-gps');
+      if (fab) fab.classList.remove('active');
+      clearGpsBeamCone();
+      renderActiveRouteWithProgress(null);
+      runSimulatedTrip(false);
+      showToast('Simulasi perjalanan berjalan (tanpa fokus kamera)');
+      return;
+    }
+
+    // Mode GPS asli (live GPS): fokuskan kamera ke titik GPS asli
+    if (liveGpsActive && liveGpsCoord) {
+      followLiveGpsOnTrip = true;
+      compassFollowActive = true;
+      const fab = document.getElementById('btn-fab-gps');
+      if (fab) fab.classList.add('active');
+      startLiveGpsWatch();
+      map.setView(liveGpsCoord, Math.max(map.getZoom(), 18), { animate: true });
+      updateGpsBeamCone(liveGpsCoord, gpsHeadingDeg || 0);
+      renderActiveRouteWithProgress(liveGpsCoord);
+      document.getElementById('btn-start').textContent = '■ Hentikan Perjalanan';
+      return;
+    }
+
+    if (navigator.geolocation) {
+      document.getElementById('btn-start').textContent = '■ Hentikan Perjalanan';
+      followLiveGpsOnTrip = true;
+      compassFollowActive = true;
+      navigator.geolocation.getCurrentPosition(pos => {
+        if (!followLiveGpsOnTrip) return;
+        applyLiveGpsPosition(pos, false);
+        startLiveGpsWatch();
+        if (liveGpsCoord) {
+          map.setView(liveGpsCoord, Math.max(map.getZoom(), 18), { animate: true });
+          updateGpsBeamCone(liveGpsCoord, gpsHeadingDeg || 0);
+          renderActiveRouteWithProgress(liveGpsCoord);
+        }
+      }, () => {
+        if (!followLiveGpsOnTrip) return;
+        followLiveGpsOnTrip = false;
+        compassFollowActive = false;
+        clearGpsBeamCone();
+        runSimulatedTrip(false);
+      }, { enableHighAccuracy: true, timeout: 6000 });
+      return;
+    }
+
+    runSimulatedTrip(false);
+  }
+
+  const markerAnimFrames = new WeakMap();
+  function smoothMoveMarker(marker, targetCoord, durationMs = 420) {
+    if (!marker || !targetCoord) return;
+    const prevRaf = markerAnimFrames.get(marker);
+    if (prevRaf) cancelAnimationFrame(prevRaf);
+    const startLatLng = marker.getLatLng ? marker.getLatLng() : null;
+    if (!startLatLng || Number.isNaN(startLatLng.lat) || Number.isNaN(startLatLng.lng)) {
+      marker.setLatLng(targetCoord);
+      return;
+    }
+    const startLat = startLatLng.lat, startLng = startLatLng.lng;
+    const endLat = targetCoord[0], endLng = targetCoord[1];
+    if (Math.hypot(endLat - startLat, endLng - startLng) < 1e-8) return;
+    const t0 = performance.now();
+    function frame(now) {
+      const rawT = Math.min(1, (now - t0) / Math.max(16, durationMs));
+      const ease = 1 - Math.pow(1 - rawT, 3);
+      marker.setLatLng([startLat + (endLat - startLat) * ease, startLng + (endLng - startLng) * ease]);
+      if (rawT < 1) {
+        markerAnimFrames.set(marker, requestAnimationFrame(frame));
+      } else {
+        markerAnimFrames.delete(marker);
+      }
+    }
+    markerAnimFrames.set(marker, requestAnimationFrame(frame));
+  }
+
+  function createFlowingBallMarker(coord, zIndex = 990) {
+    return L.marker(coord, {
+      interactive: false,
+      zIndexOffset: zIndex,
+      icon: L.divIcon({
+        className: '',
+        html: '<div class="flow-ball-marker"></div>',
+        iconSize: [0, 0]
+      })
+    }).addTo(map);
+  }
+
+  function runSimulatedTrip(followCone = false) {
+    stopTrip();
+    if (!currentRouteCoords || currentRouteCoords.length < 2) return;
+    const coords = currentRouteCoords.map(c => [c[0], c[1]]);
+    const segLengths = [];
+    let totalMeters = 0;
+    for (let i = 0; i < coords.length - 1; i++) {
+      const d = Math.max(0.5, distM(coords[i], coords[i + 1]));
+      segLengths.push(d);
+      totalMeters += d;
+    }
+    const speedMps = 18;
+    const loopDurationMs = Math.max(3500, (totalMeters / speedMps) * 1000);
+    renderActiveRouteWithProgress(null);
+    tripMarker = createFlowingBallMarker(coords[0], 980);
+    document.getElementById('btn-start').textContent = '■ Hentikan Perjalanan';
+    const startTs = performance.now();
+    function tickFrame(now) {
+      if (!tripMarker) return;
+      const elapsed = (now - startTs) % loopDurationMs;
+      const targetDist = (elapsed / loopDurationMs) * totalMeters;
+      let acc = 0, segIdx = 0;
+      for (let i = 0; i < segLengths.length; i++) {
+        if (acc + segLengths[i] >= targetDist || i === segLengths.length - 1) {
+          segIdx = i;
+          break;
+        }
+        acc += segLengths[i];
+      }
+      const segLen = segLengths[segIdx] || 1;
+      const t = Math.max(0, Math.min(1, (targetDist - acc) / segLen));
+      const a = coords[segIdx], b = coords[segIdx + 1];
+      const cur = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      tripMarker.setLatLng(cur);
+      tripRafId = requestAnimationFrame(tickFrame);
+    }
+    tripRafId = requestAnimationFrame(tickFrame);
+  }
+
+  populateSelects('', '');
+  renderPickers();
+  renderLists();
+  skipInitialRoadFocus = false;
+  renderMapLayers();
+  let lastRoadSnapshot = state.roads.map(r => `${r.id}:${isRoadClosedNow(r)}`).join('|');
+  setInterval(() => {
+    const snap = state.roads.map(r => `${r.id}:${isRoadClosedNow(r)}`).join('|');
+    if (snap !== lastRoadSnapshot) {
+      lastRoadSnapshot = snap;
+      renderLists();
+      calculateAndDraw();
+      showToast('Status buka/tutup jalan diperbarui otomatis sesuai jam');
+    }
+  }, 30000);
+
+  // --- FITUR: GPS SIMULASI KONTROL KANAN/KIRI + SUARA PEMANDU + GEOFENCE PABRIK ---
+  const FACTORY_GEOFENCE = [
+    [-7.4442, 112.4382],
+    [-7.4442, 112.4475],
+    [-7.4548, 112.4475],
+    [-7.4548, 112.4382]
+  ];
+  const factoryFenceLayer = L.polygon(FACTORY_GEOFENCE, {
+    color: '#22c55e', weight: 2, dashArray: '6,6', fillColor: '#22c55e', fillOpacity: 0.04, interactive: false
+  }).addTo(map);
+
+  let voiceGuideEnabled = true;
+  let walkRouteSamples = [];
+  let walkIdx = 0;
+  let walkMarker = null;
+  let lastSpokenKey = '';
+  let wasOutOfBounds = false;
+
+  function speakGuide(text, urgent = false) {
+    const banner = document.getElementById('voice-banner');
+    if (banner) {
+      banner.textContent = text;
+      banner.classList.toggle('oob', urgent);
+      banner.style.display = 'block';
+      clearTimeout(speakGuide._t);
+      speakGuide._t = setTimeout(() => { if (!urgent) banner.style.display = 'none'; }, urgent ? 6000 : 3500);
+    }
+    if (!voiceGuideEnabled || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'id-ID';
+      u.rate = urgent ? 1.05 : 1.0;
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  function toggleVoiceGuide() {
+    voiceGuideEnabled = !voiceGuideEnabled;
+    const btn = document.getElementById('btn-voice-toggle');
+    if (btn) {
+      btn.textContent = voiceGuideEnabled ? '🔊' : '🔇';
+      btn.classList.toggle('off', !voiceGuideEnabled);
+    }
+    showToast(voiceGuideEnabled ? 'Suara pemandu aktif' : 'Suara pemandu dimatikan');
+  }
+
+  function isInsideFactory(pt) {
+    return pointInPolygon(pt, FACTORY_GEOFENCE);
+  }
+
+  function bearingDeg(a, b) {
+    const toRad = x => x * Math.PI / 180;
+    const dLon = toRad(b[1] - a[1]);
+    const y = Math.sin(dLon) * Math.cos(toRad(b[0]));
+    const x = Math.cos(toRad(a[0])) * Math.sin(toRad(b[0])) - Math.sin(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.cos(dLon);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+
+  function turnInstruction(prevPt, curPt, nextPt) {
+    if (!prevPt || !nextPt) return 'Jalan lurus mengikuti jalur.';
+    const b1 = bearingDeg(prevPt, curPt);
+    const b2 = bearingDeg(curPt, nextPt);
+    let diff = (b2 - b1 + 540) % 360 - 180;
+    if (Math.abs(diff) < 22) return 'Lurus terus ikuti jalur.';
+    if (diff >= 22 && diff < 135) return 'Belok kanan ikuti jalur.';
+    if (diff <= -22 && diff > -135) return 'Belok kiri ikuti jalur.';
+    return 'Putar balik hati-hati.';
+  }
+
+  function buildWalkSamples() {
+    if (!currentRouteCoords || currentRouteCoords.length < 2) calculateAndDraw(false);
+    if (!currentRouteCoords || currentRouteCoords.length < 2) return;
+    const samples = [];
+    const stepMeters = 12;
+    for (let i = 0; i < currentRouteCoords.length - 1; i++) {
+      const a = currentRouteCoords[i], b = currentRouteCoords[i + 1];
+      const d = distM(a, b);
+      const n = Math.max(1, Math.round(d / stepMeters));
+      for (let k = 0; k < n; k++) {
+        const t = k / n;
+        samples.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      }
+    }
+    samples.push([...currentRouteCoords[currentRouteCoords.length - 1]]);
+    walkRouteSamples = samples;
+  }
+
+  function syncSimStatusText() {
+    const statusEl = document.getElementById('sim-gps-status');
+    if (statusEl && simGpsEnabled && simGpsCoord) {
+      statusEl.textContent = `Aktif: ${simGpsCoord[0].toFixed(6)}, ${simGpsCoord[1].toFixed(6)}`;
+    }
+  }
+
+  function updateWalkMarkerAndGuide(dir = 1, forceSpeak = false) {
+    if (!walkRouteSamples.length) buildWalkSamples();
+    if (!walkRouteSamples.length) return;
+    const pt = walkRouteSamples[walkIdx];
+
+    // Sinkronkan satu sumber koordinat Titik Lokasi Anda (dropdown, label Aktif, dan marker)
+    simGpsEnabled = true;
+    simGpsCoord = [...pt];
+    const chk = document.getElementById('chk-sim-gps');
+    if (chk) chk.checked = true;
+    const btnPick = document.getElementById('btn-pick-sim-gps');
+    if (btnPick) btnPick.style.display = 'block';
+    const presets = document.getElementById('sim-gps-presets');
+    syncStartSelectWithSimGps();
+    syncSimStatusText();
+    updateSimGpsMarker();
+
+    if (!walkMarker) {
+      walkMarker = createFlowingBallMarker(pt, 990);
+    } else {
+      smoothMoveMarker(walkMarker, pt, 480);
+    }
+    const nextWalkPt = walkRouteSamples[Math.min(walkRouteSamples.length - 1, walkIdx + 1)];
+    if (nextWalkPt && distM(pt, nextWalkPt) > 0.5) {
+      const walkHeading = bearingDeg(pt, nextWalkPt);
+      gpsHeadingDeg = walkHeading;
+      updateGpsBeamCone(pt, walkHeading);
+    }
+    renderActiveRouteWithProgress(pt);
+    if (liveGpsActive && followLiveGpsOnTrip) { map.panTo(pt, { animate: true, duration: 0.25 }); }
+
+    const inside = isInsideFactory(pt);
+    const statusEl = document.getElementById('walk-sim-status');
+    const guideEl = document.getElementById('walk-sim-guide');
+    const banner = document.getElementById('voice-banner');
+
+    if (!inside) {
+      if (statusEl) { statusEl.textContent = 'DI LUAR JANGKAUAN'; statusEl.style.color = '#fca5a5'; }
+      if (guideEl) guideEl.textContent = 'Anda di luar jangkauan area pabrik';
+      if (!wasOutOfBounds || forceSpeak) {
+        speakGuide('Anda di luar jangkauan', true);
+      }
+      wasOutOfBounds = true;
+      return;
+    }
+
+    wasOutOfBounds = false;
+    if (banner && banner.classList.contains('oob')) banner.style.display = 'none';
+    if (statusEl) { statusEl.textContent = `Dalam Pabrik (${walkIdx + 1}/${walkRouteSamples.length})`; statusEl.style.color = '#86efac'; }
+
+    // Deteksi belokan pada sampel rute (sebelum/mendekati belokan, pas belokan, dan sesudah belokan)
+    function getTurnEventAt(idx) {
+      const n = walkRouteSamples.length;
+      if (n < 3) return null;
+      const turnIndices = [];
+      for (let i = 1; i < n - 1; i++) {
+        const b1 = bearingDeg(walkRouteSamples[i - 1], walkRouteSamples[i]);
+        const b2 = bearingDeg(walkRouteSamples[i], walkRouteSamples[i + 1]);
+        let diff = (b2 - b1 + 540) % 360 - 180;
+        if (Math.abs(diff) >= 24) {
+          const dirText = diff > 0 ? 'belok kanan' : 'belok kiri';
+          turnIndices.push({ i, dirText });
+        }
+      }
+      for (const t of turnIndices) {
+        if (idx === t.i - 2 || idx === t.i - 1) {
+          const distAhead = Math.round(distM(walkRouteSamples[idx], walkRouteSamples[t.i]));
+          return { phase: 'approaching', turnIdx: t.i, text: `Sebentar lagi ${t.dirText}, sekitar ${distAhead} meter.` };
+        }
+        if (idx === t.i) {
+          return { phase: 'at_turn', turnIdx: t.i, text: `Sekarang ${t.dirText} ikuti jalur.` };
+        }
+        if (idx === t.i + 1 || idx === t.i + 2) {
+          return { phase: 'after_turn', turnIdx: t.i, text: `Sudah ${t.dirText}, lanjutkan ikuti jalur.` };
+        }
+      }
+      return null;
+    }
+
+    const turnEv = getTurnEventAt(walkIdx);
+    let msg;
+    let shouldSpeak = false;
+    let speakKey = '';
+
+    if (walkIdx >= walkRouteSamples.length - 1) {
+      msg = 'Anda sudah sampai di tujuan.';
+      speakKey = 'arrived';
+      shouldSpeak = true;
+    } else if (turnEv) {
+      msg = turnEv.text;
+      speakKey = `turn_${turnEv.turnIdx}_${turnEv.phase}`;
+      shouldSpeak = (turnEv.phase === 'approaching' || turnEv.phase === 'at_turn' || turnEv.phase === 'after_turn');
+    } else if (dir < 0) {
+      msg = 'Berjalan kembali (suara belokan saja).';
+    } else {
+      msg = 'Lurus (suara panduan nonaktif di jalur lurus).';
+    }
+
+    if (guideEl) guideEl.textContent = msg;
+
+    if (forceSpeak) {
+      lastSpokenKey = speakKey || `manual_${walkIdx}`;
+      speakGuide(msg, false);
+    } else if (shouldSpeak && speakKey && speakKey !== lastSpokenKey) {
+      lastSpokenKey = speakKey;
+      speakGuide(msg, false);
+    }
+  }
+
+  function stepWalkSim(delta) {
+    if (!walkRouteSamples.length) buildWalkSamples();
+    if (!walkRouteSamples.length) return;
+    walkIdx = Math.max(0, Math.min(walkRouteSamples.length - 1, walkIdx + delta));
+    updateWalkMarkerAndGuide(delta, false);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if (e.key === 'Escape' && cancelPendingRoadDraw()) { e.preventDefault(); return; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); stepWalkSim(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); stepWalkSim(-1); }
+  });
+
+  map.on('dragstart', () => { compassFollowActive = false; const fab = document.getElementById('btn-fab-gps'); if (fab) fab.classList.remove('active'); });
+  map.on('zoomend', () => { if (typeof renderMapLayers === 'function') renderMapLayers(); });
+
+  // Saat pertama kali dibuka: kosongkan kolom Titik Awal & Tujuan, tunggu klik di map atau pilih di dropdown
+  function syncWalkBarWithRoute(startName, endName, isRunning) {
+    const statusEl = document.getElementById('walk-sim-status');
+    const guideEl = document.getElementById('walk-sim-guide');
+    if (!statusEl || !guideEl) return;
+    if (startName && endName) {
+      statusEl.textContent = isRunning ? 'Perjalanan Aktif' : 'Rute Siap';
+      statusEl.style.color = '#86efac';
+      guideEl.textContent = `${startName} → ${endName}`;
+    } else {
+      statusEl.textContent = 'Siap Pilih Rute';
+      statusEl.style.color = '#e9d5ff';
+      guideEl.textContent = 'Tekan titik di peta atau pilih di kolom';
+    }
+  }
+
+  (function syncInitialWalkStart() {
+    const statusEl = document.getElementById('walk-sim-status');
+    const guideEl = document.getElementById('walk-sim-guide');
+    if (statusEl) {
+      statusEl.textContent = 'Siap Pilih Rute';
+      statusEl.style.color = '#e9d5ff';
+    }
+    if (guideEl) {
+      guideEl.textContent = 'Tekan titik di peta atau pilih di kolom';
+    }
+    const mqTitle = document.getElementById('mq-title');
+    const mqSub = document.getElementById('mq-sub');
+    if (mqTitle) mqTitle.textContent = 'Pilih Titik Awal & Tujuan';
+    if (mqSub) mqSub.textContent = 'Ketuk lokasi di peta atau dropdown';
+  })();
+</script>
+<script>
+  const ADMIN_CODE = 'admin123';
+  let currentRole = null;
+
+  function applyRoleUI(role) {
+    currentRole = role;
+    document.body.classList.remove('role-worker', 'role-admin');
+    if (role === 'worker') {
+      document.body.classList.add('role-worker');
+      if (typeof switchTab === 'function') switchTab('nav');
+    } else if (role === 'admin') {
+      document.body.classList.add('role-admin');
+    }
+    const btn = document.getElementById('btn-role-switch');
+    if (btn) btn.textContent = role === 'admin' ? 'Logout (Admin)' : role === 'worker' ? 'Logout (Pekerja)' : 'Logout';
+  }
+
+  function openRoleGate() {
+    const gate = document.getElementById('role-gate');
+    const pinWrap = document.getElementById('role-pin-wrap');
+    const err = document.getElementById('role-err');
+    const inp = document.getElementById('role-pin-inp');
+    if (inp) inp.value = '';
+    if (err) err.textContent = '';
+    if (pinWrap) pinWrap.classList.remove('show');
+    if (gate) gate.classList.remove('hidden');
+  }
+
+  function logoutToRoleGate() {
+    currentRole = null;
+    document.body.classList.remove('role-admin');
+    document.body.classList.add('role-worker');
+    if (typeof switchTab === 'function') switchTab('nav');
+    const btn = document.getElementById('btn-role-switch');
+    if (btn) btn.textContent = 'Logout';
+    openRoleGate();
+    if (typeof showToast === 'function') showToast('Anda keluar — pilih role Pekerja atau Admin');
+  }
+
+  function loginAsWorker() {
+    applyRoleUI('worker');
+    const gate = document.getElementById('role-gate');
+    if (gate) gate.classList.add('hidden');
+    if (typeof showToast === 'function') showToast('Masuk sebagai Pekerja (Navigasi saja)');
+  }
+
+  function toggleAdminPin() {
+    const pinWrap = document.getElementById('role-pin-wrap');
+    const inp = document.getElementById('role-pin-inp');
+    const err = document.getElementById('role-err');
+    if (err) err.textContent = '';
+    if (pinWrap) pinWrap.classList.add('show');
+    if (inp) { inp.value = ''; inp.focus(); }
+  }
+
+  function submitAdminPin() {
+    const inp = document.getElementById('role-pin-inp');
+    const err = document.getElementById('role-err');
+    const code = (inp && inp.value || '').trim();
+    if (code !== ADMIN_CODE) {
+      if (err) err.textContent = 'Kode admin salah';
+      return;
+    }
+    applyRoleUI('admin');
+    const gate = document.getElementById('role-gate');
+    if (gate) gate.classList.add('hidden');
+    if (typeof showToast === 'function') showToast('Masuk sebagai Admin');
+  }
+
+  document.body.classList.add('role-worker');
+</script>
+<script>
+(function patchGpsFocusAndFactoryLock() {
+  const FACTORY_BOUNDS_POLY = [
+    [-7.4442, 112.4382],
+    [-7.4442, 112.4475],
+    [-7.4548, 112.4475],
+    [-7.4548, 112.4382]
+  ];
+
+  function inPoly(pt, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][1], yi = poly[i][0], xj = poly[j][1], yj = poly[j][0];
+      const inter = ((yi > pt[0]) !== (yj > pt[0])) &&
+        (pt[1] < (xj - xi) * (pt[0] - yi) / ((yj - yi) || 1e-12) + xi);
+      if (inter) inside = !inside;
+    }
+    return inside;
+  }
+
+  window.isInsideFactory = function(pt) {
+    if (!pt || pt.length < 2) return false;
+    return inPoly(pt, FACTORY_BOUNDS_POLY);
+  };
+
+  let gpsMarker = null;
+  let gpsCircle = null;
+  let gpsWatchId = null;
+
+  function drawGpsPoint(pt, accuracy) {
+    if (typeof map === 'undefined') return;
+    if (gpsCircle) { map.removeLayer(gpsCircle); gpsCircle = null; }
+    if (gpsMarker) { map.removeLayer(gpsMarker); gpsMarker = null; }
+    gpsCircle = L.circle(pt, {
+      radius: Math.max(6, Math.min(accuracy || 15, 120)),
+      color: '#2563eb',
+      weight: 1.5,
+      fillColor: '#38bdf8',
+      fillOpacity: 0.16,
+      interactive: false
+    }).addTo(map);
+    gpsMarker = L.circleMarker(pt, {
+      radius: 9,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#2563eb',
+      fillOpacity: 1,
+      zIndexOffset: 960
+    }).addTo(map).bindTooltip('GPS Saya', { permanent: true, direction: 'top', offset: [0, -10] });
+  }
+
+  function lockViewToGps(pt, accuracy) {
+    drawGpsPoint(pt, accuracy);
+    if (typeof map !== 'undefined') {
+      map.invalidateSize({ animate: false });
+      map.setView(pt, 19, { animate: true });
+    }
+    const inside = window.isInsideFactory(pt);
+    const statusEl = document.getElementById('live-gps-status');
+    const cardEl = document.getElementById('live-gps-card');
+    if (cardEl) cardEl.style.display = 'block';
+    if (statusEl) {
+      statusEl.textContent = `${pt[0].toFixed(6)}, ${pt[1].toFixed(6)} (±${Math.round(accuracy || 0)} m) • ${inside ? 'Di dalam pabrik' : 'Di luar pabrik (penggunaan rute dikunci)'}`;
+    }
+    const walkStatus = document.getElementById('walk-sim-status');
+    const walkGuide = document.getElementById('walk-sim-guide');
+    if (!inside) {
+      if (typeof currentRouteCoords !== 'undefined') currentRouteCoords = [];
+      if (typeof routeLayer !== 'undefined') routeLayer.clearLayers();
+      if (typeof routeTraveledLayer !== 'undefined') routeTraveledLayer.clearLayers();
+      if (walkStatus) { walkStatus.textContent = 'DI LUAR PABRIK'; walkStatus.style.color = '#fca5a5'; }
+      if (walkGuide) walkGuide.textContent = 'Titik GPS terkunci; rute internal hanya aktif di dalam pabrik';
+      if (typeof showToast === 'function') showToast('Posisi GPS dikunci (di luar pabrik — rute internal hanya di dalam pabrik)');
+    } else {
+      if (walkStatus) { walkStatus.textContent = 'Dalam Area Pabrik'; walkStatus.style.color = '#86efac'; }
+      if (typeof calculateAndDraw === 'function') calculateAndDraw(false);
+    }
+  }
+
+  const origUseMyGPS = window.useMyGPS;
+  window.useMyGPS = function(enableWatch = true) {
+    if (!navigator.geolocation) {
+      if (typeof showToast === 'function') showToast('GPS tidak didukung di browser ini');
+      return;
+    }
+    if (typeof showToast === 'function') showToast('Mengunci layar ke titik GPS Anda...');
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const pt = [pos.coords.latitude, pos.coords.longitude];
+        if (typeof liveGpsCoord !== 'undefined') liveGpsCoord = pt;
+        if (typeof liveGpsActive !== 'undefined') liveGpsActive = true;
+        if (typeof liveGpsAccuracy !== 'undefined') liveGpsAccuracy = pos.coords.accuracy || null;
+        lockViewToGps(pt, pos.coords.accuracy);
+        if (enableWatch && gpsWatchId === null) {
+          gpsWatchId = navigator.geolocation.watchPosition(
+            p => {
+              if (typeof liveGpsActive !== 'undefined' && !liveGpsActive) return;
+              const p2 = [p.coords.latitude, p.coords.longitude];
+              if (typeof liveGpsCoord !== 'undefined') liveGpsCoord = p2;
+              drawGpsPoint(p2, p.coords.accuracy);
+              if (!window.isInsideFactory(p2)) {
+                if (typeof currentRouteCoords !== 'undefined') currentRouteCoords = [];
+                if (typeof routeLayer !== 'undefined') routeLayer.clearLayers();
+              }
+            },
+            () => {},
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+          );
+        }
+      },
+      err => {
+        if (typeof origUseMyGPS === 'function') {
+          try { origUseMyGPS(enableWatch); return; } catch {}
+        }
+        const msg = err && err.code === 1 ? 'Izin GPS ditolak' : 'Gagal mengambil GPS';
+        if (typeof showToast === 'function') showToast(msg);
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
+    );
+  };
+})();
+</script>
+</body>
+</html>
