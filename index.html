@@ -1110,30 +1110,28 @@ async function hydrateReportsFromSupabase() {
     return;
   }
 
-  if (Array.isArray(data)) {
-    const mapped = await Promise.all(data.map(async (row) => {
-      let photoUrl = '';
+if (Array.isArray(data)) {
+  const mapped = await Promise.all(data.map(async (row) => {
+    let photoUrl = '';
 
-      let photoUrl = '';
+    if (row.photo_path) {
+      console.log('PATH FOTO:', row.photo_path);
 
-if (row.photo_path) {
-  console.log('PATH FOTO:', row.photo_path);
+      const { data: photoData, error: photoError } =
+        await supabaseClient.storage
+          .from('hazard-photos')
+          .createSignedUrl(row.photo_path, 2592000);
 
-  const { data: photoData, error: photoError } =
-    await supabaseClient.storage
-      .from('hazard-photos')
-      .createSignedUrl(row.photo_path, 2592000);
-
-  if (photoError) {
-    console.error('Gagal mengambil dokumentasi:', {
-      error: photoError.message,
-      path: row.photo_path
-    });
-  } else {
-    photoUrl = photoData.signedUrl || '';
-    console.log('URL FOTO BERHASIL:', photoUrl);
-  }
-}
+      if (photoError) {
+        console.error('Gagal mengambil dokumentasi:', {
+          error: photoError.message,
+          path: row.photo_path
+        });
+      } else {
+        photoUrl = photoData.signedUrl || '';
+        console.log('URL FOTO BERHASIL:', photoUrl);
+      }
+    }
 
       return {
         id: row.client_id || String(row.id),
