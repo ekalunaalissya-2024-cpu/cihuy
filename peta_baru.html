@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PETA PT AJINOMOTO - MOJOKERTO FACTORY - Auto Routing KML (Modern POI & Edit Rute)</title>
+  <title>PETA AJINOMOTO - Auto Routing KML (Modern POI & Edit Rute)</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
@@ -405,9 +405,9 @@
     </div>
     <div class="header">
       <div class="brand">
-        <div class="logo">AIG</div>
+        <div class="logo">AJ</div>
         <div>
-          <div class="title">PT AJINOMOTO - MOJOKERTO FACTORY</div>
+          <div class="title">PETA AJINOMOTO</div>
           <div class="subtitle">Auto Routing KML • Modern POI</div>
         </div>
       </div>
@@ -425,15 +425,19 @@
 
     <!-- TAB 1: NAVIGASI -->
     <div id="panel-nav" class="panel">
-      <div class="field">
-        <div class="field-top">
-          <label for="start-select">Titik Awal</label>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <button type="button" class="link-btn" onclick="useMyGPS()">Pakai GPS Saya</button>
-            <button type="button" class="link-btn" id="btn-live-gps" onclick="toggleLiveGpsWatch()">Live GPS: OFF</button>
-          </div>
+      <!-- Disimpan tersembunyi agar kompatibel dengan logika routing & edit -->
+      <select id="start-select" onchange="calculateAndDraw()" style="display:none;"></select>
+
+      <!-- FITUR UTAMA PENGGANTI KOLOM TITIK AWAL -->
+      <div class="info-card" id="live-gps-card" style="margin-top:0;margin-bottom:11px;background:#f0fdf4;border-color:#86efac;">
+        <div class="info-title" style="color:#166534;display:flex;justify-content:space-between;align-items:center;">
+          <span>GPS Saya (Live Tracking)</span>
+          <span id="live-gps-badge" class="pill" style="background:#64748b;">OFF</span>
         </div>
-        <select id="start-select" onchange="calculateAndDraw()"></select>
+        <div class="muted" id="live-gps-status" style="margin-bottom:8px;">GPS belum aktif. Tekan tombol di bawah untuk mengunci posisi Anda secara otomatis.</div>
+        <button type="button" class="btn btn-primary" id="btn-live-gps" onclick="toggleLiveGpsWatch()" style="margin-top:0;background:#16a34a;">
+          ⌖ Aktifkan GPS Saya (Live GPS)
+        </button>
       </div>
 
       <div class="field">
@@ -452,7 +456,24 @@
       </div>
       <button class="btn btn-secondary" id="btn-focus-gps-panel" onclick="focusMyGpsAndCompass()">⌖ Fokus ke GPS Saya</button>
 
-      <div class="info-card" id="user-location-card" style="background:#ecfeff;border-color:#a5f3fc;">
+      <div class="muted" style="margin-top:6px;">Butuh <strong>Tentukan Titik Lokasi Anda</strong>, simulasi GPS, edit rute, lokasi, atau zona? Buka tab <strong>Edit Maps</strong>.</div>
+
+      <div id="route-summary" class="route-summary"></div>
+      <div id="route-steps" class="steps"></div>
+
+      <div class="info-card">
+        <div class="info-title">Info Auto Routing</div>
+        <div class="muted">
+          • Aktifkan <strong>GPS Saya (Live GPS)</strong> sebagai titik awal utama, lalu pilih atau tekan <strong>Titik Tujuan</strong> di peta.<br/>
+          • Rute aktif otomatis memakai <strong>Override Rute</strong> bila ada, jika tidak maka memakai jalur KML (Dijkstra).<br/>
+          • Zona awal hanya memuat <strong>GREEN ZONE</strong>; zona lain bisa kamu buat sendiri di tab <strong>Zona</strong>.
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: EDIT MAPS -->
+    <div id="panel-route" class="panel" style="display:none;">
+      <div class="info-card" id="user-location-card" style="margin-top:0;background:#ecfeff;border-color:#a5f3fc;">
         <div class="info-title" style="color:#0e7490;">Tentukan Titik Lokasi Anda</div>
         <div class="toggle-row" style="margin:4px 0 6px;">
           <input type="checkbox" id="chk-sim-gps" onchange="toggleSimGps(this.checked)" />
@@ -461,28 +482,6 @@
         <div class="muted" id="sim-gps-status" style="margin-bottom:6px;">Nonaktif (memakai lokasi POI / GPS asli)</div>
         <button type="button" class="btn btn-secondary" id="btn-pick-sim-gps" style="display:none;margin-top:0;" onclick="togglePickSimGpsOnMap()">Tentukan Titik di Peta</button>
       </div>
-
-      <div class="muted" style="margin-top:6px;">Butuh simulasi GPS, edit rute, lokasi, atau zona? Buka tab <strong>Edit Maps</strong>.</div>
-
-
-      <div class="info-card" id="live-gps-card" style="background:#f0fdf4;border-color:#bbf7d0;display:none;">
-        <div class="info-title" style="color:#166534;">GPS Asli (Live Tracking)</div>
-        <div class="muted" id="live-gps-status">Menunggu koordinat GPS...</div>
-      </div>
-      <div id="route-summary" class="route-summary"></div>
-      <div id="route-steps" class="steps"></div>
-
-      <div class="info-card">
-        <div class="info-title">Info Auto Routing</div>
-        <div class="muted">
-          • Tekan lokasi ke-1 di peta untuk mengisi <strong>Titik Awal</strong>, lalu tekan lokasi ke-2 untuk <strong>Titik Tujuan</strong> &amp; otomatis hitung rute.<br/>• Rute aktif otomatis memakai <strong>Override Rute</strong> bila ada, jika tidak maka memakai jalur KML (Dijkstra).<br/>
-          • Zona awal hanya memuat <strong>GREEN ZONE</strong>; zona lain bisa kamu buat sendiri di tab <strong>Zona</strong>.
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 2: EDIT MAPS -->
-    <div id="panel-route" class="panel" style="display:none;">
       <div class="info-card">
         <div class="info-title">Perbaiki Rute (Tidak Harus Dari Awal)</div>
         <div class="muted">
@@ -3186,7 +3185,12 @@
       { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
     );
     const btn = document.getElementById('btn-live-gps');
-    if (btn) btn.textContent = 'Live GPS: ON';
+    if (btn) {
+      btn.textContent = '■ Matikan Live GPS';
+      btn.style.background = '#dc2626';
+    }
+    const badge = document.getElementById('live-gps-badge');
+    if (badge) { badge.textContent = 'ON'; badge.style.background = '#16a34a'; }
   }
 
   function stopLiveGpsWatch() {
@@ -3194,14 +3198,28 @@
       navigator.geolocation.clearWatch(liveGpsWatchId);
       liveGpsWatchId = null;
     }
+    if (typeof window.__clearPatchedGps === 'function') {
+      window.__clearPatchedGps();
+    }
     liveGpsActive = false;
+    liveGpsCoord = null;
     lastRerouteCoord = null;
+    compassFollowActive = false;
+    followLiveGpsOnTrip = false;
+    if (typeof clearGpsBeamCone === 'function') clearGpsBeamCone();
     if (liveGpsMarker) { map.removeLayer(liveGpsMarker); liveGpsMarker = null; }
     if (liveGpsAccuracyCircle) { map.removeLayer(liveGpsAccuracyCircle); liveGpsAccuracyCircle = null; }
-    const card = document.getElementById('live-gps-card');
-    if (card) card.style.display = 'none';
     const btn = document.getElementById('btn-live-gps');
-    if (btn) btn.textContent = 'Live GPS: OFF';
+    if (btn) {
+      btn.textContent = '⌖ Aktifkan GPS Saya (Live GPS)';
+      btn.style.background = '#16a34a';
+    }
+    const badge = document.getElementById('live-gps-badge');
+    if (badge) { badge.textContent = 'OFF'; badge.style.background = '#64748b'; }
+    const st = document.getElementById('live-gps-status');
+    if (st) st.textContent = 'GPS belum aktif. Tekan tombol di bawah untuk mengunci posisi Anda secara otomatis.';
+    const fab = document.getElementById('btn-fab-gps');
+    if (fab) fab.classList.remove('active');
     const s = document.getElementById('start-select');
     const opt = s && s.querySelector('option[value="__live_gps__"]');
     if (opt) {
@@ -3212,7 +3230,7 @@
   }
 
   function toggleLiveGpsWatch() {
-    if (liveGpsWatchId !== null) {
+    if (liveGpsWatchId !== null || liveGpsActive) {
       stopLiveGpsWatch();
       calculateAndDraw(false);
       showToast('Live GPS dimatikan');
@@ -3801,6 +3819,21 @@
   let gpsCircle = null;
   let gpsWatchId = null;
 
+  window.__clearPatchedGps = function() {
+    if (gpsWatchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = null;
+    }
+    if (gpsCircle && typeof map !== 'undefined') {
+      map.removeLayer(gpsCircle);
+      gpsCircle = null;
+    }
+    if (gpsMarker && typeof map !== 'undefined') {
+      map.removeLayer(gpsMarker);
+      gpsMarker = null;
+    }
+  };
+
   function drawGpsPoint(pt, accuracy) {
     if (typeof map === 'undefined') return;
     if (gpsCircle) { map.removeLayer(gpsCircle); gpsCircle = null; }
@@ -3865,6 +3898,13 @@
         if (typeof liveGpsActive !== 'undefined') liveGpsActive = true;
         if (typeof liveGpsAccuracy !== 'undefined') liveGpsAccuracy = pos.coords.accuracy || null;
         lockViewToGps(pt, pos.coords.accuracy);
+        const btnLive = document.getElementById('btn-live-gps');
+        if (btnLive) {
+          btnLive.textContent = '■ Matikan Live GPS';
+          btnLive.style.background = '#dc2626';
+        }
+        const badgeLive = document.getElementById('live-gps-badge');
+        if (badgeLive) { badgeLive.textContent = 'ON'; badgeLive.style.background = '#16a34a'; }
         if (enableWatch && gpsWatchId === null) {
           gpsWatchId = navigator.geolocation.watchPosition(
             p => {
@@ -3892,6 +3932,131 @@
       { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
     );
   };
+})();
+</script>
+<script>
+(function patchRotatedMapDrag() {
+  if (typeof map === 'undefined' || !map) return;
+  const mapEl = document.getElementById('map');
+  if (!mapEl) return;
+
+  let isDraggingRotated = false;
+  let lastX = 0;
+  let lastY = 0;
+  let activePointerId = null;
+
+  function shouldIgnoreTarget(el) {
+    if (!el) return false;
+    return !!el.closest('.leaflet-control, .leaflet-popup, .leaflet-interactive, button, input, select, textarea');
+  }
+
+  function applyRotatedPan(dxScreen, dyScreen) {
+    // CSS transform on #map is: scale(1.12) rotate(-renderedHeadingDeg)
+    // To make map content follow finger/cursor in screen space:
+    // dLocal = R(+theta) * dScreen / scale
+    const scale = 1.12;
+    const rad = ((typeof renderedHeadingDeg === 'number' ? renderedHeadingDeg : 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const dLx = (dxScreen * cos - dyScreen * sin) / scale;
+    const dLy = (dxScreen * sin + dyScreen * cos) / scale;
+    map.panBy([-dLx, -dLy], { animate: false, noMoveStart: false });
+  }
+
+  function stopDrag() {
+    isDraggingRotated = false;
+    activePointerId = null;
+  }
+
+  // Sync Leaflet's built-in dragging with headingUpEnabled
+  function syncNativeDragging() {
+    if (typeof headingUpEnabled !== 'undefined' && headingUpEnabled) {
+      if (map.dragging && map.dragging.enabled()) map.dragging.disable();
+    } else {
+      if (map.dragging && !map.dragging.enabled()) map.dragging.enable();
+    }
+  }
+
+  // Hook into toggleHeadingUpMode & focusMyGpsAndCompass
+  if (typeof window.toggleHeadingUpMode === 'function') {
+    const origToggle = window.toggleHeadingUpMode;
+    window.toggleHeadingUpMode = function() {
+      const res = origToggle.apply(this, arguments);
+      syncNativeDragging();
+      return res;
+    };
+  }
+  if (typeof window.focusMyGpsAndCompass === 'function') {
+    const origFocus = window.focusMyGpsAndCompass;
+    window.focusMyGpsAndCompass = function() {
+      const res = origFocus.apply(this, arguments);
+      syncNativeDragging();
+      return res;
+    };
+  }
+
+  // Mouse events (desktop)
+  mapEl.addEventListener('mousedown', function(e) {
+    if (typeof headingUpEnabled === 'undefined' || !headingUpEnabled) return;
+    if (e.button !== 0 || shouldIgnoreTarget(e.target)) return;
+    if (typeof mode !== 'undefined' && mode !== 'none') return;
+    syncNativeDragging();
+    isDraggingRotated = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (typeof compassFollowActive !== 'undefined') compassFollowActive = false;
+    const fab = document.getElementById('btn-fab-gps');
+    if (fab) fab.classList.remove('active');
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', function(e) {
+    if (!isDraggingRotated) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (dx !== 0 || dy !== 0) applyRotatedPan(dx, dy);
+  });
+
+  window.addEventListener('mouseup', stopDrag);
+  window.addEventListener('blur', stopDrag);
+
+  // Touch events (mobile) — single finger only, allow pinch-zoom with 2 fingers
+  mapEl.addEventListener('touchstart', function(e) {
+    if (typeof headingUpEnabled === 'undefined' || !headingUpEnabled) return;
+    if (e.touches.length !== 1 || shouldIgnoreTarget(e.target)) {
+      stopDrag();
+      return;
+    }
+    if (typeof mode !== 'undefined' && mode !== 'none') return;
+    syncNativeDragging();
+    const t = e.touches[0];
+    isDraggingRotated = true;
+    activePointerId = t.identifier;
+    lastX = t.clientX;
+    lastY = t.clientY;
+    if (typeof compassFollowActive !== 'undefined') compassFollowActive = false;
+    const fab = document.getElementById('btn-fab-gps');
+    if (fab) fab.classList.remove('active');
+  }, { passive: true });
+
+  mapEl.addEventListener('touchmove', function(e) {
+    if (!isDraggingRotated || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (activePointerId !== null && t.identifier !== activePointerId) return;
+    const dx = t.clientX - lastX;
+    const dy = t.clientY - lastY;
+    lastX = t.clientX;
+    lastY = t.clientY;
+    if (dx !== 0 || dy !== 0) {
+      applyRotatedPan(dx, dy);
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  mapEl.addEventListener('touchend', stopDrag, { passive: true });
+  mapEl.addEventListener('touchcancel', stopDrag, { passive: true });
 })();
 </script>
 </body>
