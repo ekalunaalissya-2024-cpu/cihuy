@@ -1096,29 +1096,67 @@
         .subscribe();
     }
 
-    async function hydrateReportsFromSupabase() {
-      if (!supabaseClient) return;
-      const { data, error } = await supabaseClient
-        .from('hazard_reports')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) {
-        const mapped = data.map(row => ({
-          id: row.client_id || String(row.id),
-          dbId: row.id,
-          reporter: row.reporter || 'Anonim',
-          role: row.role || 'Pekerja',
-          dept: row.dept || '-',
-          lokasi: row.lokasi || '-',
-          kategori: row.kategori || '-',
-          deskripsi: row.deskripsi || '',
-          photo: row.photo_data || '',
-          status: row.status || 'Menunggu Tindak Lanjut HSE',
-          time: row.time_label || ''
-        }));
-        localStorage.setItem(STORAGE_KEYS.HAZARD_REPORTS, JSON.stringify(mapped));
-      }
-    }
+    
+async function hydrateReportsFromSupabase() {
+  if (!supabaseClient) return;
+
+  const { data, error } = await supabaseClient
+    .from('hazard_reports')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Gagal mengambil laporan hazard:', error);
+    return;
+  }
+
+  if (Array.isArray(data)) {
+    const mapped = await Promise.all(data.map(async (row) => {
+      let photoUrl = '';
+
+      let photoUrl = '';
+
+if (row.photo_path) {
+  console.log('PATH FOTO:', row.photo_path);
+
+  const { data: photoData, error: photoError } =
+    await supabaseClient.storage
+      .from('hazard-photos')
+      .createSignedUrl(row.photo_path, 2592000);
+
+  if (photoError) {
+    console.error('Gagal mengambil dokumentasi:', {
+      error: photoError.message,
+      path: row.photo_path
+    });
+  } else {
+    photoUrl = photoData.signedUrl || '';
+    console.log('URL FOTO BERHASIL:', photoUrl);
+  }
+}
+
+      return {
+        id: row.client_id || String(row.id),
+        dbId: row.id,
+        reporter: row.reporter || 'Anonim',
+        role: row.role || 'Pekerja',
+        dept: row.dept || '-',
+        lokasi: row.lokasi || '-',
+        kategori: row.kategori || '-',
+        deskripsi: row.deskripsi || '',
+        photo: photoUrl,
+        status: row.status || 'Menunggu Tindak Lanjut HSE',
+        time: row.time_label || ''
+      };
+    }));
+
+    localStorage.setItem(
+      STORAGE_KEYS.HAZARD_REPORTS,
+      JSON.stringify(mapped)
+    );
+  }
+}
+
 
     async function hydrateLogsFromSupabase() {
       if (!supabaseClient) return;
