@@ -597,7 +597,7 @@ await syncAccessLogToSupabase(guest);
 await hydrateLogsFromSupabase();
 
 enterDashboard(guest);
-        }
+          return;
         if (!supabaseClient) throw new Error('Supabase belum tersambung.');
         const email=document.getElementById('cihuy-email').value.trim();
         const password=document.getElementById('cihuy-password').value;
