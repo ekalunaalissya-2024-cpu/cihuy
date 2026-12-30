@@ -589,7 +589,8 @@
           if (supabaseClient) await supabaseClient.auth.signOut();
           const guest = {role:'guest',name:guestName,dept:guestCompany,loginTime:new Date().toLocaleString('id-ID')};
           sessionStorage.setItem(STORAGE_KEYS.CURRENT_USER,JSON.stringify(guest));
-          enterDashboard(guest);return;
+await syncAccessLogToSupabase(guest);
+enterDashboard(guest);return;
         }
         if (!supabaseClient) throw new Error('Supabase belum tersambung.');
         const email=document.getElementById('cihuy-email').value.trim();
@@ -613,7 +614,8 @@
         const role=profile.role==='admin'?'hse':'pekerja';
         const obj={role,name:profile.full_name||email,dept:profile.department||'-',loginTime:new Date().toLocaleString('id-ID')};
         sessionStorage.setItem(STORAGE_KEYS.CURRENT_USER,JSON.stringify(obj));
-        enterDashboard(obj);
+await syncAccessLogToSupabase(obj);
+enterDashboard(obj);
       }catch(err){alert(err.message||'Login gagal');}
       finally{btn.disabled=false;}
     }
