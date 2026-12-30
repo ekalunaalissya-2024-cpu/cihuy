@@ -1183,22 +1183,33 @@ if (Array.isArray(data)) {
 
 
     async function hydrateLogsFromSupabase() {
-      if (!supabaseClient) return;
-      const { data, error } = await supabaseClient
-        .from('access_logs')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(100);
-      if (!error && Array.isArray(data)) {
-        const mapped = data.map(row => ({
-          name: row.name || '-',
-          role: row.role || 'pekerja',
-          dept: row.dept || '-',
-          loginTime: row.login_time || ''
-        }));
-        localStorage.setItem(STORAGE_KEYS.ACCESS_LOGS, JSON.stringify(mapped));
-      }
-    }
+  if (!supabaseClient) return;
+
+  const { data, error } = await supabaseClient
+    .from('access_logs')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (error) {
+    console.error('Gagal mengambil log akses:', error);
+    return;
+  }
+
+  const mapped = (data || []).map(row => ({
+    name: row.name || '-',
+    role: row.role || 'pekerja',
+    dept: row.dept || '-',
+    loginTime: row.login_time || ''
+  }));
+
+  localStorage.setItem(
+    STORAGE_KEYS.ACCESS_LOGS,
+    JSON.stringify(mapped)
+  );
+
+  renderHSEMonitoring();
+}
 
     async function hydrateSafetyInfoFromSupabase() {
       if (!supabaseClient) return;
