@@ -1000,7 +1000,7 @@
             <td class="py-2.5 px-3 tabular-nums text-slate-500">${escapeHtml(l.loginTime)}</td>
             <td class="py-2.5 px-3">
               <span class="px-2 py-0.5 rounded text-[11px] font-bold ${l.role === 'guest' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
-                ${l.role === 'guest' ? 'Guest' : 'Pekerja'}
+                ${l.role === 'guest' ? 'Guest' : (l.role === 'hse' ? 'Monitoring HSE' : 'Pekerja')}
               </span>
             </td>
             <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(l.name)}</td>
