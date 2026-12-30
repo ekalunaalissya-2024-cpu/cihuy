@@ -1020,7 +1020,15 @@
               </div>
               <div class="text-sm font-extrabold text-slate-900">${escapeHtml(r.lokasi)}</div>
               <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(r.deskripsi)}</p>
-              ${r.photo ? `<img src="${r.photo}" alt="Dokumentasi Temuan" class="w-full max-h-48 object-cover rounded-lg border border-slate-200 mt-2" />` : '<div class="text-[11px] text-slate-400 italic">Tanpa lampiran foto</div>'}
+            ${r.photo ? `
+  <img
+    src="${r.photo}"
+    alt="Dokumentasi Temuan"
+    onclick="window.open(this.src, '_blank')"
+    class="w-full max-h-48 object-cover rounded-lg border border-slate-200 mt-2 cursor-zoom-in hover:opacity-90 transition"
+    title="Klik untuk melihat foto ukuran penuh"
+  />
+` : '<div class="text-[11px] text-slate-400 italic">Tanpa lampiran foto</div>'}
             </div>
             <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px]">
               <span class="text-slate-500">Pelapor: <strong class="text-slate-800">${escapeHtml(r.reporter)}</strong> (${escapeHtml(r.role)})</span>
