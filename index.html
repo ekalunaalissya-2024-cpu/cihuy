@@ -588,9 +588,15 @@
           if (!guestName || !guestCompany) throw new Error('Isi nama lengkap dan nama/alamat perusahaan (PT).');
           if (supabaseClient) await supabaseClient.auth.signOut();
           const guest = {role:'guest',name:guestName,dept:guestCompany,loginTime:new Date().toLocaleString('id-ID')};
-          sessionStorage.setItem(STORAGE_KEYS.CURRENT_USER,JSON.stringify(guest));
-          await syncAccessLogToSupabase(guest);
-          enterDashboard(guest);return;
+          sessionStorage.setItem(
+  STORAGE_KEYS.CURRENT_USER,
+  JSON.stringify(obj)
+);
+
+await syncAccessLogToSupabase(obj);
+await hydrateLogsFromSupabase();
+
+enterDashboard(obj);
         }
         if (!supabaseClient) throw new Error('Supabase belum tersambung.');
         const email=document.getElementById('cihuy-email').value.trim();
