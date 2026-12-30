@@ -594,10 +594,10 @@
 );
 
 await syncAccessLogToSupabase(guest);
-await hydrateLogsFromSupabase();
 
 enterDashboard(guest);
           return;
+        }
         if (!supabaseClient) throw new Error('Supabase belum tersambung.');
         const email=document.getElementById('cihuy-email').value.trim();
         const password=document.getElementById('cihuy-password').value;
@@ -1084,30 +1084,53 @@ enterDashboard(obj);
       renderHSEMonitoring();
     });
 
+    // Saat tab Monitoring HSE aktif kembali, sinkronkan ulang log terbaru dari Supabase.
+    window.addEventListener('focus', async () => {
+      const activeUser = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
+      if (activeUser && activeUser.role === 'hse' && supabaseClient) {
+        await hydrateLogsFromSupabase();
+      }
+    });
+
     async function syncAccessLogToSupabase(userObj) {
-  if (!supabaseClient) return;
+      // Catat dahulu di browser agar aktivitas login langsung terlihat,
+      // termasuk saat koneksi atau izin Supabase sedang bermasalah.
+      const localLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACCESS_LOGS) || '[]');
+      localLogs.unshift({
+        name: userObj.name || '-',
+        role: userObj.role || 'pekerja',
+        dept: userObj.dept || '-',
+        loginTime: userObj.loginTime || new Date().toLocaleString('id-ID')
+      });
+      localStorage.setItem(STORAGE_KEYS.ACCESS_LOGS, JSON.stringify(localLogs.slice(0, 100)));
+      renderHSEMonitoring();
 
-  try {
-    const { error } = await supabaseClient
-      .from('access_logs')
-      .insert([{
-        name: userObj.name,
-        role: userObj.role,
-        dept: userObj.dept,
-        login_time: userObj.loginTime
-      }]);
+      if (!supabaseClient) {
+        console.warn('Log akses tersimpan lokal; Supabase belum tersambung.');
+        return;
+      }
 
-    if (error) throw error;
+      try {
+        const { error } = await supabaseClient
+          .from('access_logs')
+          .insert([{
+            name: userObj.name,
+            role: userObj.role,
+            dept: userObj.dept,
+            login_time: userObj.loginTime
+          }]);
 
-    await hydrateLogsFromSupabase();
-    renderHSEMonitoring();
+        if (error) throw error;
 
-    console.log('Login berhasil dicatat:', userObj);
-
-  } catch (err) {
-    console.error('Gagal mencatat login:', err);
-  }
-}
+        // Ambil ulang data server agar tabel Monitoring HSE sama dengan Supabase.
+        await hydrateLogsFromSupabase();
+        renderHSEMonitoring();
+        console.log('Login berhasil dicatat di Supabase:', userObj);
+      } catch (err) {
+        // Jangan hapus catatan lokal jika Supabase menolak insert (mis. RLS).
+        console.error('Gagal mencatat login ke Supabase:', err);
+      }
+    }
     
     function initRealtimeSupabase() {
       if (!supabaseClient || realtimeChannel) return;
