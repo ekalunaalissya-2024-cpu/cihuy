@@ -613,9 +613,11 @@
         if(profile.approval_status!=='approved')throw new Error(profile.approval_status==='rejected'?'Pendaftaran ditolak.':'Akun menunggu persetujuan Admin HSE.');
         const role=profile.role==='admin'?'hse':'pekerja';
         const obj={role,name:profile.full_name||email,dept:profile.department||'-',loginTime:new Date().toLocaleString('id-ID')};
-        sessionStorage.setItem(STORAGE_KEYS.CURRENT_USER,JSON.stringify(obj));
-        await syncAccessLogToSupabase(obj);
-        enterDashboard(obj);
+sessionStorage.setItem(STORAGE_KEYS.CURRENT_USER,JSON.stringify(obj));
+
+await syncAccessLogToSupabase(obj);
+
+enterDashboard(obj);
       }catch(err){alert(err.message||'Login gagal');}
       finally{btn.disabled=false;}
     }
