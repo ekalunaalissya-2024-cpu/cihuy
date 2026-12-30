@@ -590,13 +590,13 @@
           const guest = {role:'guest',name:guestName,dept:guestCompany,loginTime:new Date().toLocaleString('id-ID')};
           sessionStorage.setItem(
   STORAGE_KEYS.CURRENT_USER,
-  JSON.stringify(obj)
+  JSON.stringify(guest)
 );
 
-await syncAccessLogToSupabase(obj);
+await syncAccessLogToSupabase(guest);
 await hydrateLogsFromSupabase();
 
-enterDashboard(obj);
+enterDashboard(guest);
         }
         if (!supabaseClient) throw new Error('Supabase belum tersambung.');
         const email=document.getElementById('cihuy-email').value.trim();
