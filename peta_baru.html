@@ -407,7 +407,7 @@
       <div class="brand">
         <div class="logo">AIG</div>
         <div>
-          <div class="title">PETA AJINOMOTO</div>
+          <div class="title">PETA PT AJINOMOTO - MOJOKERTO FACTORY</div>
           <div class="subtitle">Auto Routing KML • Modern POI</div>
         </div>
       </div>
@@ -667,6 +667,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   const STORAGE_KEY = 'ajinomoto_kml_v7_modern';
 
@@ -786,7 +787,113 @@
 
   let state = loadState();
   if (!state.overrides) state.overrides = {};
-  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  // Sinkronisasi lintas perangkat melalui Supabase. localStorage tetap dipakai
+  // sebagai cache/fallback agar fitur lama tetap berjalan saat offline.
+  const MAP_SUPABASE_CONFIG = {
+    url: 'https://vjcvyjsgeikvjnehnpeu.supabase.co',
+    anonKey: 'sb_publishable_nAvvWZ2QL_E384A1Z2eqyQ_9zTyGyos'
+  };
+  const MAP_TABLE = 'map_state';
+  const MAP_ROW_ID = 'main';
+  let mapSupabase = null;
+  let mapSyncReady = false;
+  let mapSaveTimer = null;
+  let lastMapJson = '';
+  let applyingRemoteMap = false;
+
+  function normalizeMapState(value) {
+    if (!value || !Array.isArray(value.pois) || !Array.isArray(value.roads) || !Array.isArray(value.zones)) return null;
+    if (!value.overrides || typeof value.overrides !== 'object') value.overrides = {};
+    return value;
+  }
+
+  function refreshMapAfterSync() {
+    const start = document.getElementById('start-select')?.value || '';
+    const end = document.getElementById('end-select')?.value || '';
+    populateSelects(start, end);
+    renderLists();
+    renderMapLayers();
+    calculateAndDraw(false);
+  }
+
+  async function writeMapStateToSupabase() {
+    if (!mapSupabase || !mapSyncReady || applyingRemoteMap) return;
+    const snapshot = JSON.stringify(state);
+    if (snapshot === lastMapJson) return;
+    const { error } = await mapSupabase.from(MAP_TABLE).upsert({
+      id: MAP_ROW_ID,
+      map_data: state,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'id' });
+    if (error) {
+      console.error('Gagal menyimpan sinkronisasi peta:', error);
+      if (typeof showToast === 'function') showToast('Sinkronisasi peta gagal. Periksa koneksi Supabase.');
+      return;
+    }
+    lastMapJson = snapshot;
+  }
+
+  function saveState() {
+    const snapshot = JSON.stringify(state);
+    localStorage.setItem(STORAGE_KEY, snapshot);
+    if (!mapSyncReady || applyingRemoteMap) return;
+    clearTimeout(mapSaveTimer);
+    mapSaveTimer = setTimeout(() => { writeMapStateToSupabase(); }, 350);
+  }
+
+  async function initSharedMapSync() {
+    try {
+      if (!window.supabase || !MAP_SUPABASE_CONFIG.url || !MAP_SUPABASE_CONFIG.anonKey) {
+        console.warn('Library Supabase belum tersedia; peta memakai penyimpanan lokal.');
+        return;
+      }
+      mapSupabase = window.supabase.createClient(MAP_SUPABASE_CONFIG.url, MAP_SUPABASE_CONFIG.anonKey);
+      const { data, error } = await mapSupabase.from(MAP_TABLE)
+        .select('map_data').eq('id', MAP_ROW_ID).maybeSingle();
+      if (error) throw error;
+
+      if (data && normalizeMapState(data.map_data)) {
+        applyingRemoteMap = true;
+        state = normalizeMapState(data.map_data);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        lastMapJson = JSON.stringify(state);
+        applyingRemoteMap = false;
+        refreshMapAfterSync();
+      } else {
+        // Migrasi otomatis: data peta lokal pertama kali menjadi data bersama.
+        mapSyncReady = true;
+        await writeMapStateToSupabase();
+      }
+      mapSyncReady = true;
+
+      mapSupabase.channel('c ihuy-map-state'.replaceAll(' ', ''))
+        .on('postgres_changes', {
+          event: '*', schema: 'public', table: MAP_TABLE, filter: `id=eq.${MAP_ROW_ID}`
+        }, (payload) => {
+          const incoming = payload.new && normalizeMapState(payload.new.map_data);
+          if (!incoming) return;
+          const incomingJson = JSON.stringify(incoming);
+          if (incomingJson === JSON.stringify(state)) return;
+          applyingRemoteMap = true;
+          state = incoming;
+          localStorage.setItem(STORAGE_KEY, incomingJson);
+          lastMapJson = incomingJson;
+          applyingRemoteMap = false;
+          refreshMapAfterSync();
+          if (typeof showToast === 'function') showToast('Peta diperbarui dari perangkat lain.');
+        })
+        .subscribe((status) => {
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            console.error('Realtime peta tidak tersambung:', status);
+          }
+        });
+    } catch (error) {
+      mapSyncReady = false;
+      console.error('Sinkronisasi Supabase peta belum aktif:', error);
+      if (typeof showToast === 'function') showToast('Peta berjalan dengan penyimpanan lokal; sinkronisasi Supabase belum aktif.');
+    }
+  }
 
   let mode = 'none';
   let editScheduleMode = false;
@@ -1614,6 +1721,7 @@
   function resetAllCustom() {
     localStorage.removeItem(STORAGE_KEY);
     state = loadState(); state.overrides = {};
+    saveState();
 
   if (window.matchMedia('(max-width: 768px)').matches) {
     document.getElementById('app').classList.add('sidebar-collapsed');
@@ -3454,6 +3562,7 @@
   renderLists();
   skipInitialRoadFocus = false;
   renderMapLayers();
+  initSharedMapSync();
   let lastRoadSnapshot = state.roads.map(r => `${r.id}:${isRoadClosedNow(r)}`).join('|');
   setInterval(() => {
     const snap = state.roads.map(r => `${r.id}:${isRoadClosedNow(r)}`).join('|');
