@@ -589,8 +589,8 @@
           if (supabaseClient) await supabaseClient.auth.signOut();
           const guest = {role:'guest',name:guestName,dept:guestCompany,loginTime:new Date().toLocaleString('id-ID')};
           sessionStorage.setItem(STORAGE_KEYS.CURRENT_USER,JSON.stringify(guest));
-await syncAccessLogToSupabase(guest);
-enterDashboard(guest);return;
+          await syncAccessLogToSupabase(guest);
+          enterDashboard(guest);return;
         }
         if (!supabaseClient) throw new Error('Supabase belum tersambung.');
         const email=document.getElementById('cihuy-email').value.trim();
@@ -614,8 +614,8 @@ enterDashboard(guest);return;
         const role=profile.role==='admin'?'hse':'pekerja';
         const obj={role,name:profile.full_name||email,dept:profile.department||'-',loginTime:new Date().toLocaleString('id-ID')};
         sessionStorage.setItem(STORAGE_KEYS.CURRENT_USER,JSON.stringify(obj));
-await syncAccessLogToSupabase(obj);
-enterDashboard(obj);
+        await syncAccessLogToSupabase(obj);
+        enterDashboard(obj);
       }catch(err){alert(err.message||'Login gagal');}
       finally{btn.disabled=false;}
     }
@@ -1075,19 +1075,33 @@ enterDashboard(obj);
     });
 
     async function syncAccessLogToSupabase(userObj) {
-      if (!supabaseClient) return;
-      try {
-        await supabaseClient.from('access_logs').insert([{
-          name: userObj.name,
-          role: userObj.role,
-          dept: userObj.dept,
-          login_time: userObj.loginTime
-        }]);
-      } catch (err) {
-        console.warn('Supabase access_logs sync skipped:', err);
-      }
-    }
+  if (!supabaseClient) {
+    console.error('Supabase belum tersambung!');
+    return;
+  }
 
+  const { data, error } = await supabaseClient
+    .from('access_logs')
+    .insert([{
+      name: userObj.name,
+      role: userObj.role,
+      dept: userObj.dept,
+      login_time: userObj.loginTime
+    }])
+    .select();
+
+  if (error) {
+    console.error('Gagal menyimpan log:', error);
+    alert('Log login gagal disimpan: ' + error.message);
+    return;
+  }
+
+  await hydrateLogsFromSupabase();
+  renderHSEMonitoring();
+
+  console.log('Log login berhasil:', data);
+}
+    
     function initRealtimeSupabase() {
       if (!supabaseClient || realtimeChannel) return;
       realtimeChannel = supabaseClient
