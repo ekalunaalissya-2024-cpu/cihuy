@@ -1077,31 +1077,28 @@ enterDashboard(obj);
     });
 
     async function syncAccessLogToSupabase(userObj) {
-  if (!supabaseClient) {
-    console.error('Supabase belum tersambung!');
-    return;
+  if (!supabaseClient) return;
+
+  try {
+    const { error } = await supabaseClient
+      .from('access_logs')
+      .insert([{
+        name: userObj.name,
+        role: userObj.role,
+        dept: userObj.dept,
+        login_time: userObj.loginTime
+      }]);
+
+    if (error) throw error;
+
+    await hydrateLogsFromSupabase();
+    renderHSEMonitoring();
+
+    console.log('Login berhasil dicatat:', userObj);
+
+  } catch (err) {
+    console.error('Gagal mencatat login:', err);
   }
-
-  const { data, error } = await supabaseClient
-    .from('access_logs')
-    .insert([{
-      name: userObj.name,
-      role: userObj.role,
-      dept: userObj.dept,
-      login_time: userObj.loginTime
-    }])
-    .select();
-
-  if (error) {
-    console.error('Gagal menyimpan log:', error);
-    alert('Log login gagal disimpan: ' + error.message);
-    return;
-  }
-
-  await hydrateLogsFromSupabase();
-  renderHSEMonitoring();
-
-  console.log('Log login berhasil:', data);
 }
     
     function initRealtimeSupabase() {
